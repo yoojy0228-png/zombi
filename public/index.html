@@ -514,6 +514,13 @@ let LANG = 'ko'; try { const l = localStorage.getItem('deadnight_lang'); if (l =
 try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'ko' || q === 'en') LANG = q; } catch(e){}
 const EN = LANG === 'en';
 const I18N = {
+  '연속 할퀴기 — 뒤로 물러나세요':"Claw combo — back off!",
+  '회전 베기 — 붉은 원 밖으로! 끝나면 어지러워합니다':"Spin slash — get out of the red circle! It gets dizzy afterward",
+  '발구르기 — 너무 붙어 있으면 밀려납니다':"Stomp — stay too close and you get knocked back",
+  '도약 — 표시된 곳에서 벗어나세요. 착지 직후가 기회!':"Leap — get out of the marked area. Hit it right after it lands!",
+  '땅 가르기 — 붉은 줄 사이로 피하세요':"Ground fissure — dodge between the red lines",
+  '산성비 — 멈추지 말고 계속 움직이세요':"Acid rain — keep moving!",
+  '어지러움 · 받는 피해 1.5배':"Dizzy · takes 1.5× damage",
   '시점':"View",
   '오른쪽 화면을 드래그해서 주변을 둘러보세요':"Drag on the right side to look around",
   '마우스를 움직여 주변을 둘러보세요':"Move the mouse to look around",
@@ -1988,6 +1995,7 @@ function announce(s){
     banner((fin ? tr('최종 봉쇄선') : tr('봉쇄선 ') + s + ' / ' + FINAL) + '<small>' + st.n + '</small>', 3.2);
     radioSeq(st.in, 1.6); }
   else if (G.boss){ banner(tr('⚠ 보스 출현 · 스테이지 ') + s + '<small>' + G.boss.bs.name + tr(' — 예고 동작을 보고 피하세요</small>'), 3.2);
+    G.bossSeen = G.bossSeen || {};
     if (!G.bossTip){ G.bossTip = true; setTimeout(() => toast(tr('팁: 돌진을 피해 벽에 부딪히게 하면 기절합니다'), 5), 3500); } }
   else { banner(tr('무한 모드 · 스테이지 ') + s + (s === 4 ? tr('<small>총을 든 좀비가 나타났다</small>') : s >= 2 ? tr('<small>도착지를 괴물이 지키고 있다</small>') : tr('<small>끝없는 미로 · 얼마나 버틸 수 있나</small>')), 2.8);
     radioEl.classList.remove('show'); }
@@ -2061,7 +2069,8 @@ const isBossStage = s => s % 5 === 0;
 const teleMat = col => new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:0.3, depthWrite:false, fog:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide });
 const DISC_G = new THREE.CircleGeometry(1, 40), RING_G = new THREE.RingGeometry(0.93, 1, 64), PLANE_G = new THREE.PlaneGeometry(1, 1);
 function flat(geo, col, y){ const m = new THREE.Mesh(geo, teleMat(col)); m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI/2; m.position.y = y || 0.06; m.visible = false; m.renderOrder = 5; scene.add(m); return m; }
-const BT = { disc:flat(DISC_G, 0xff2030, 0.05), edge:flat(RING_G, 0xff4050, 0.07), line:flat(PLANE_G, 0xff2030, 0.05), wave:flat(RING_G, 0xffa040, 0.3) };
+const BT = { disc:flat(DISC_G, 0xff2030, 0.05), edge:flat(RING_G, 0xff4050, 0.07), line:flat(PLANE_G, 0xff2030, 0.05), wave:flat(RING_G, 0xffa040, 0.3),
+  disc2:flat(DISC_G, 0xff2030, 0.055), edge2:flat(RING_G, 0xff4050, 0.075), f0:flat(PLANE_G, 0xff3020, 0.052), f1:flat(PLANE_G, 0xff3020, 0.052), f2:flat(PLANE_G, 0xff3020, 0.052), f3:flat(PLANE_G, 0xff3020, 0.052), f4:flat(PLANE_G, 0xff3020, 0.052) };
 const globM = new THREE.MeshBasicMaterial({ color:0x9dff3a, fog:false });
 const globs = [], puddles = [];
 for (let i=0;i<10;i++){ const m = new THREE.Mesh(SPH, globM); m.scale.setScalar(0.3); m.visible = false; scene.add(m);
@@ -2083,14 +2092,14 @@ function spawnBoss(s){
   const bx = L.arena ? (Math.floor(L.n/2) + 0.5)*CS : L.goal.x, bz = L.arena ? (Math.floor(L.n/2) + 0.5)*CS : L.goal.z;
   const e = makeEnemy('boss', bx, bz, 1);
   const H = DIFFS.hard;   // '어려움' 기준으로 설계 → 다른 난이도는 비율로
-  e.maxHp = e.hp = 4000 * (1 + 0.45*(tier - 1)) * (fin ? 1.15 : 1) * (D.hp / H.hp);
+  e.maxHp = e.hp = 4000 * (1 + 0.45*(tier - 1)) * (fin ? 1.15 : 1) * (D.hp / H.hp) * (diff === 'hell' ? 1 : 1.35);
   e.boss = true;
   const nm = fin ? tr('망자의 왕') : BOSS_NAMES[(tier - 1) % 3] + (tier > 3 ? ' Lv.' + tier : '');
   e.bs = { st:'intro', t:0, dur:2, cd:1.5, phase:1, last:'', sumT:14, tier, name:nm,
     k:(D.dmg / 1.2) * (1 + Math.min(tier - 1, 6)*0.08),   // 1.2 = 예전 '어려움' 피해 (지옥 보스 그대로 유지)
     sp:(D.spd / H.spd) * (1 + Math.min(tier - 1, 6)*0.04),
     q:Math.max(0.7, 1 - (tier - 1)*0.05),
-    ppx:P.x, ppz:P.z, pvx:0, pvz:0, ammoT:10, combo:0, dir:[0,1], len:0, go:0, hit:false, wind:1 };
+    ppx:P.x, ppz:P.z, pvx:0, pvz:0, ammoT:10, combo:0, dir:[0,1], len:0, go:0, hit:false, wind:1, closeT:0, n:0, sx:0, sz:0, tx:0, tz:0, fan:[], seen:{} };
   G.boss = e; setBeacon(true);
   $('bossName').textContent = '⚠ ' + nm; bossFill.style.width = bossLag.style.width = '100%'; bossEl.classList.add('on');
   return e;
@@ -2104,24 +2113,37 @@ function bossHurt(amt, sx, sz){
   if (P.hp <= 0){ P.hp = 0; refreshHud(); gameOver(); return true; }
   return false;
 }
-function bossSet(e, st, dur){ const b = e.bs; b.st = st; b.t = 0; b.dur = dur || 0; b.hit = false; BT.disc.visible = BT.edge.visible = BT.line.visible = false; }
+function bossSet(e, st, dur){ const b = e.bs; b.st = st; b.t = 0; b.dur = dur || 0; b.hit = false; for (const k in BT) if (k !== 'wave') BT[k].visible = false; }
 const bPhaseQ = b => [1, 1, 0.78, 0.6][b.phase] * b.q;   // 예고 시간 배율 (페이즈가 오를수록 짧게)
 function bossChoose(e, d, see){
   const b = e.bs, g = e.g, opts = [];
-  if (d < 3.2 && (b.last !== 'swipe' || Math.random() < 0.4)){ b.last = 'swipe'; bossSet(e, 'swipeW', 0.55*bPhaseQ(b)); return; }
+  if (d < 3.6){   // 근접 패턴
+    opts.push(['swipe', 3], ['combo', 3 + b.phase], ['spin', b.phase >= 2 ? 3 : 1.5], ['stomp', b.closeT > 1.4 ? 6 : 1]);
+  } else {
   const ux = (P.x - g.position.x)/d, uz = (P.z - g.position.z)/d;
   if (see && d > 5 && clearLen(g.position.x, g.position.z, ux, uz, 34) > 6) opts.push(['charge', 3]);
   if (d < 8) opts.push(['slam', 3]);
   if (d > 5) opts.push(['acid', see ? 2 : 4]);
   if (b.sumT <= 0 && enemies.filter(o => !o.dead && !o.boss).length < 10) opts.push(['howl', 5]);
+  if (d > 6 && d < 26) opts.push(['leap', 2 + b.phase*0.5]);
+  if (see && d > 4) opts.push(['fissure', b.phase >= 2 ? 3 : 1.5]);
+  if (b.phase >= 3) opts.push(['rain', 2.5]);
+  }
   const f = opts.length > 1 && b.phase < 3 ? opts.filter(o => o[0] !== b.last) : opts;
   if (!f.length){ b.cd = 0.3; return; }
   let w = 0; for (const o of f) w += o[1]; let r = Math.random()*w, pick = f[0][0];
   for (const o of f){ r -= o[1]; if (r <= 0){ pick = o[0]; break; } }
-  b.last = pick;
+  b.last = pick; bossTipOnce(b, pick);
   if (pick === 'charge'){ b.combo = b.phase >= 3 ? 1 : 0; bossSet(e, 'chargeW', 0.95*bPhaseQ(b)); sfx.roar(); }
   else if (pick === 'slam'){ bossSet(e, 'slamW', 1.05*bPhaseQ(b)); }
   else if (pick === 'acid'){ bossSet(e, 'acidW', 0.7*bPhaseQ(b)); }
+  else if (pick === 'swipe'){ bossSet(e, 'swipeW', 0.55*bPhaseQ(b)); }
+  else if (pick === 'combo'){ b.n = 1 + b.phase; bossSet(e, 'comboW', 0.5*bPhaseQ(b)); }
+  else if (pick === 'spin'){ bossSet(e, 'spinW', 0.8*bPhaseQ(b)); }
+  else if (pick === 'stomp'){ bossSet(e, 'stompW', 0.45*bPhaseQ(b)); }
+  else if (pick === 'leap'){ bossSet(e, 'leapW', 0.65*bPhaseQ(b)); sfx.roar(); }
+  else if (pick === 'fissure'){ bossSet(e, 'fissW', 0.9*bPhaseQ(b)); }
+  else if (pick === 'rain'){ bossSet(e, 'rainW', 0.8); sfx.roar(); }
   else { bossSet(e, 'howl', 1.6); b.sumT = 22 - b.phase*3; sfx.roar(); toast(tr('포효 중 — 약점 노출! 집중 사격'), 2); }
 }
 function throwAcid(e, n){
@@ -2136,6 +2158,25 @@ function throwAcid(e, n){
     q.m.visible = true; q.mk.visible = true; q.mk.position.set(tx, 0.08, tz); q.mk.scale.setScalar(0.2); k++; }
   noise(0.2, 900, 300, 0.4);
 }
+function bossTipOnce(b, pick){
+  const tip = { combo:tr('연속 할퀴기 — 뒤로 물러나세요'), spin:tr('회전 베기 — 붉은 원 밖으로! 끝나면 어지러워합니다'), stomp:tr('발구르기 — 너무 붙어 있으면 밀려납니다'), leap:tr('도약 — 표시된 곳에서 벗어나세요. 착지 직후가 기회!'), fissure:tr('땅 가르기 — 붉은 줄 사이로 피하세요'), rain:tr('산성비 — 멈추지 말고 계속 움직이세요') }[pick];
+  G.bossSeen = G.bossSeen || {};
+  if (tip && !G.bossSeen[pick]){ G.bossSeen[pick] = 1; toast(tip, 3); }
+}
+function acidRain(e, n){
+  const b = e.bs; let k = 0;
+  for (const q of globs){ if (q.on) continue; if (k >= n) break;
+    let tx = P.x + b.pvx*0.8, tz = P.z + b.pvz*0.8;
+    for (let tries = 0; tries < 8 && (k > 0 || solid(Math.floor(tx/CS), Math.floor(tz/CS))); tries++){
+      const a = Math.random()*Math.PI*2, r = (k === 0 ? 0.5 : 1.5) + Math.random()*5.5; tx = P.x + Math.cos(a)*r; tz = P.z + Math.sin(a)*r;
+      if (!solid(Math.floor(tx/CS), Math.floor(tz/CS))) break; }
+    if (solid(Math.floor(tx/CS), Math.floor(tz/CS))){ tx = P.x; tz = P.z; }
+    Object.assign(q, { on:true, t:0, T:1.15 + k*0.09, sx:tx, sz:tz, tx, tz, h0:16, arc:0, dmg:14*b.k, dot:10*b.k, pt:4 });
+    q.m.visible = true; q.mk.visible = true; q.mk.position.set(tx, 0.08, tz); q.mk.scale.setScalar(0.2); k++; }
+  noise(0.3, 700, 200, 0.4);
+}
+function pushP(fx, fz, dist){ const n = Math.ceil(dist/0.45); for (let i=0;i<n;i++){ P.x += fx*dist/n; P.z += fz*dist/n; collide(P, 0.35); } }
+function segDist(px, pz, x0, z0, dx, dz, len){ const t = Math.max(0, Math.min(len, (px - x0)*dx + (pz - z0)*dz)); return Math.hypot(px - (x0 + dx*t), pz - (z0 + dz*t)); }
 function spawnMinions(e){
   const n = 3 + e.bs.phase, g = e.g;
   for (let i=0; i<n; i++){
@@ -2170,6 +2211,8 @@ function updateBoss(e, dt, dx, dz, d){
       face(mx, mz, 5);
       sp = [0, 2.4, 2.9, 3.4][b.phase] * b.sp;
       if (d > 2.4){ g.position.x += mx*sp*dt; g.position.z += mz*sp*dt; collide(g.position, R0); moving = true; }
+      b.closeT = d < 3.6 ? b.closeT + dt : Math.max(0, b.closeT - dt*0.5);
+      if (b.closeT > 1.8 && b.cd > 0.25) b.cd = 0.25;   // 붙어 있으면 빨리 반격
       b.cd -= dt; if (b.cd <= 0) bossChoose(e, d, see);
       break; }
     case 'swipeW': {
@@ -2231,6 +2274,78 @@ function updateBoss(e, dt, dx, dz, d){
       if (b.t >= b.dur){ bossSet(e, 'walk'); b.cd = 0.8; }
       break;
     case 'rage': face(dx, dz, 3); if (b.t >= b.dur){ bossSet(e, 'walk'); b.cd = 0.5; } break;
+    case 'comboW': {   // 연속 할퀴기: 한 번 칠 때마다 한 걸음 앞으로
+      face(dx, dz, 8); atk = true;
+      const u = Math.min(1, b.t/b.dur), fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y);
+      BT.disc.visible = BT.edge.visible = true; BT.disc.position.set(g.position.x + fx*1.3, 0.05, g.position.z + fz*1.3); BT.edge.position.set(g.position.x + fx*1.3, 0.07, g.position.z + fz*1.3);
+      BT.disc.scale.setScalar(2.2*u); BT.edge.scale.setScalar(2.2); BT.disc.material.opacity = 0.2 + u*0.3;
+      if (b.t >= b.dur){
+        if (Math.hypot(P.x - (g.position.x + fx*1.3), P.z - (g.position.z + fz*1.3)) < 2.3) died = bossHurt(22*K, g.position.x, g.position.z);
+        sfx.swish(); P.shake = Math.max(P.shake, 0.05);
+        g.position.x += fx*0.7; g.position.z += fz*0.7; collide(g.position, R0);
+        if (!died && --b.n > 0) bossSet(e, 'comboW', 0.34*bPhaseQ(b)); else bossSet(e, 'recover', 0.75*bPhaseQ(b)); }
+      break; }
+    case 'spinW': {   // 회전 베기: 주변 전체
+      atk = true; g.rotation.y += dt*(1 + b.t*6);
+      const u = Math.min(1, b.t/b.dur), R = 3.8;
+      BT.disc.visible = BT.edge.visible = true; BT.disc.position.set(g.position.x, 0.05, g.position.z); BT.edge.position.set(g.position.x, 0.07, g.position.z);
+      BT.disc.scale.setScalar(R*u); BT.edge.scale.setScalar(R); BT.disc.material.opacity = 0.18 + u*0.3;
+      if (b.t >= b.dur){
+        if (d < R){ died = bossHurt(30*K, g.position.x, g.position.z); if (!died) pushP(dx/d, dz/d, 2.6); }
+        sfx.swish(); noise(0.25, 500, 120, 0.5); burst({ x:g.position.x, y:1.2, z:g.position.z }, 14, sparkM, 6);
+        bossSet(e, 'spin', 0.5); }
+      break; }
+    case 'spin': atk = true; g.rotation.y += dt*14*(1 - b.t/b.dur); if (b.t >= b.dur) bossSet(e, 'dizzy', 1.1); break;
+    case 'dizzy': g.rotation.y += Math.sin(b.t*7)*dt*1.5; if (b.t >= b.dur){ bossSet(e, 'walk'); b.cd = 0.6*b.q; } break;
+    case 'stompW': {   // 발구르기: 붙어 있는 플레이어를 밀어냄
+      face(dx, dz, 5); atk = true;
+      const u = Math.min(1, b.t/b.dur), R = 3.2;
+      BT.disc.visible = BT.edge.visible = true; BT.disc.position.set(g.position.x, 0.05, g.position.z); BT.edge.position.set(g.position.x, 0.07, g.position.z);
+      BT.disc.scale.setScalar(R*u); BT.edge.scale.setScalar(R); BT.disc.material.opacity = 0.25 + u*0.3;
+      if (b.t >= b.dur){
+        if (d < R){ died = bossHurt(16*K, g.position.x, g.position.z); if (!died) pushP(dx/d, dz/d, 4.5); }
+        P.shake = Math.max(P.shake, d < 10 ? 0.12 : 0.04); noise(0.35, 250, 40, 0.8); burst({ x:g.position.x, y:0.2, z:g.position.z }, 12, sparkM, 5);
+        b.closeT = 0; bossSet(e, 'recover', 0.45*bPhaseQ(b)); }
+      break; }
+    case 'leapW': {   // 도약 준비: 내려앉을 곳 표시
+      face(dx, dz, 8); atk = true;
+      if (b.t < b.dur*0.7){ let tx = P.x + b.pvx*0.7, tz = P.z + b.pvz*0.7; if (solid(Math.floor(tx/CS), Math.floor(tz/CS))){ tx = P.x; tz = P.z; } b.tx = tx; b.tz = tz; }
+      const u = Math.min(1, b.t/b.dur);
+      BT.disc2.visible = BT.edge2.visible = true; BT.disc2.position.set(b.tx, 0.055, b.tz); BT.edge2.position.set(b.tx, 0.075, b.tz);
+      BT.disc2.scale.setScalar(3.2*u*0.5); BT.edge2.scale.setScalar(3.2); BT.disc2.material.opacity = 0.15 + u*0.2;
+      if (b.t >= b.dur){ b.sx = g.position.x; b.sz = g.position.z; bossSet(e, 'leap', 0.95); BT.disc2.visible = BT.edge2.visible = true; }
+      break; }
+    case 'leap': {
+      const u = Math.min(1, b.t/b.dur);
+      g.position.x = b.sx + (b.tx - b.sx)*u; g.position.z = b.sz + (b.tz - b.sz)*u; b.ly = Math.sin(u*Math.PI)*4.2;
+      BT.disc2.scale.setScalar(3.2*(0.5 + u*0.5)); BT.disc2.material.opacity = 0.35 + u*0.3;
+      if (u >= 1){
+        b.ly = 0; collide(g.position, R0);
+        const ld = Math.hypot(P.x - g.position.x, P.z - g.position.z);
+        if (ld < 3.2){ died = bossHurt(40*K, g.position.x, g.position.z); if (!died && ld > 0.01) pushP((P.x - g.position.x)/ld, (P.z - g.position.z)/ld, 2.2); }
+        P.shake = Math.max(P.shake, ld < 14 ? 0.18 : 0.07); noise(0.5, 300, 40, 0.9); burst({ x:g.position.x, y:0.3, z:g.position.z }, 22, sparkM, 7);
+        if (b.phase >= 3){ Object.assign(wave, { on:true, r:0.5, x:g.position.x, z:g.position.z, hit:ld < 3.2 }); BT.wave.visible = true; }
+        bossSet(e, 'recover', 1.0); }
+      break; }
+    case 'fissW': {   // 땅 가르기: 플레이어 쪽으로 부채꼴 균열
+      atk = true;
+      const n = b.phase >= 3 ? 5 : 3, spread = 0.36, u = Math.min(1, b.t/b.dur);
+      if (b.t < b.dur*0.6){ face(dx, dz, 7); b.fan.length = 0;
+        for (let i=0;i<n;i++){ const a = g.rotation.y + (i - (n - 1)/2)*spread, fx = Math.sin(a), fz = Math.cos(a);
+          b.fan.push([fx, fz, clearLen(g.position.x, g.position.z, fx, fz, 16)]); } }
+      b.fan.forEach((f, i) => { const m = BT['f' + i]; m.visible = true; m.rotation.y = Math.atan2(f[0], f[1]) + Math.PI;
+        m.scale.set(1.5, f[2], 1); m.position.set(g.position.x + f[0]*f[2]/2, 0.052, g.position.z + f[1]*f[2]/2);
+        m.material.opacity = b.t > b.dur*0.7 ? 0.5 + 0.25*Math.sin(b.t*40) : 0.12 + u*0.28; });
+      if (b.t >= b.dur){
+        let hit = false; for (const f of b.fan){ if (segDist(P.x, P.z, g.position.x, g.position.z, f[0], f[1], f[2]) < 1.05) hit = true;
+          for (let t = 1.5; t < f[2]; t += 2.2) burst({ x:g.position.x + f[0]*t, y:0.2, z:g.position.z + f[1]*t }, 3, sparkM, 4); }
+        if (hit) died = bossHurt(30*K, g.position.x, g.position.z);
+        P.shake = Math.max(P.shake, 0.1); noise(0.45, 350, 50, 0.8);
+        bossSet(e, 'recover', 0.7*bPhaseQ(b)); }
+      break; }
+    case 'rainW': face(dx, dz, 3); atk = true;
+      if (b.t >= b.dur){ acidRain(e, 9); bossSet(e, 'recover', 0.6); }
+      break;
   }
   // 보스전 중 탄약 보급
   b.ammoT -= dt;
@@ -2239,13 +2354,14 @@ function updateBoss(e, dt, dx, dz, d){
   const stun = b.st === 'stun', inv = b.st === 'rage';
   g.rotation.x += ((stun ? 0.35 : 0) - g.rotation.x)*Math.min(1, dt*6);
   if (e.flash > 0) e.flash -= dt;
-  const hex = e.flash > 0 ? 0x8a1a1a : stun ? 0x6a4400 : b.st === 'howl' ? 0x4a1010 : b.phase >= 3 ? 0x2a0000 : 0;
+  const hex = e.flash > 0 ? 0x8a1a1a : stun || b.st === 'dizzy' ? 0x6a4400 : b.st === 'howl' ? 0x4a1010 : b.phase >= 3 ? 0x2a0000 : 0;
   if (hex !== e.hexNow){ e.hexNow = hex; for (const m of e.mats) m.emissive.setHex(hex); }
   bossFill.style.width = (fr*100).toFixed(1) + '%'; bossLag.style.width = (fr*100).toFixed(1) + '%';
   bossEl.classList.toggle('stun', stun); bossEl.classList.toggle('inv', inv);
-  setT(bossSt, stun ? tr('기절 · 약점 노출 (피해 2.5배)') : b.st === 'howl' ? tr('포효 · 받는 피해 1.6배') : inv ? tr('분노 중 · 무적') : ['', tr('1페이즈'), tr('2페이즈 · 분노'), tr('3페이즈 · 광폭화')][b.phase]);
+  setT(bossSt, stun ? tr('기절 · 약점 노출 (피해 2.5배)') : b.st === 'howl' ? tr('포효 · 받는 피해 1.6배') : b.st === 'dizzy' ? tr('어지러움 · 받는 피해 1.5배') : inv ? tr('분노 중 · 무적') : ['', tr('1페이즈'), tr('2페이즈 · 분노'), tr('3페이즈 · 광폭화')][b.phase]);
   if (e.model){ animModelEnemy(e, dt, moving, sp*(b.st === 'charge' ? 0.35 : 1), atk); if (stun || inv) e.walk.timeScale = 0.25; }
   else { e.phase += dt*sp*2.6/e.def.scale; poseEnemy(e); }
+  if (b.st === 'leap') g.position.y = b.ly || 0; else if (g.position.y > 0.5) g.position.y = 0;
   return died;
 }
 function updateBossFx(dt){
@@ -2270,8 +2386,9 @@ function updateBossFx(dt){
     if (wave.r > 16){ wave.on = false; BT.wave.visible = false; } }
   return false;
 }
-function bossDmgMul(e){ const st = e.bs.st; return st === 'rage' ? 0 : st === 'stun' ? 2.5 : st === 'howl' ? 1.6 : 1; }
+function bossDmgMul(e){ const st = e.bs.st; return st === 'rage' ? 0 : st === 'stun' ? 2.5 : st === 'howl' ? 1.6 : st === 'dizzy' ? 1.5 : 1; }
 function bossDown(e){
+  e.g.position.y = 0; for (const k in BT) BT[k].visible = false;
   const x = e.g.position.x, z = e.g.position.z;
   G.score += 1500*e.bs.tier; bossFxClear(); stat('boss');
   dropItem('med', x + 1, z); dropItem('ammo', x - 1, z); dropItem('ammo', x, z + 1); dropItem('speed', x, z - 1);
