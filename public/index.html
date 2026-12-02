@@ -1244,7 +1244,7 @@ let muzzleFlash, muzzleLight;
 const WEAPONS = [
   { id:'knife',   name:tr('칼'),       melee:true, dmg:140, rate:1.8, range:2.0, auto:true },
   { id:'pistol',  name:tr('권총'),     dmg:20,  rate:6,    auto:false, mag:12, res0:Infinity, reload:1.1, spread:0.007,  kick:0.5,  zoom:58, box:0 },
-  { id:'rifle',   name:tr('돌격소총'), dmg:30,  rate:9.5,  auto:true,  mag:20, res0:60, reload:1.6, spread:0.011,  kick:0.3,  zoom:50, box:30 }
+  { id:'rifle',   name:tr('돌격소총'), dmg:30,  rate:9.5,  auto:true,  mag:30, res0:60, reload:1.6, spread:0.011,  kick:0.3,  zoom:50, box:30 }
 ];
 (function buildWeapons(){
   const steel = new THREE.MeshStandardMaterial({ color:0x2a2e33, roughness:0.45, metalness:0.35 });
@@ -1693,7 +1693,7 @@ function enemyFire(e){
   const spr = 0.012; dx = dx/l + (Math.random()-.5)*spr; dy = dy/l + (Math.random()-.5)*spr*0.5; dz = dz/l + (Math.random()-.5)*spr;
   const k = 1/Math.hypot(dx, dy, dz), SPD = 26;
   const b = bullets[bulletIdx]; bulletIdx = (bulletIdx+1) % bullets.length;
-  b.vx = dx*k*SPD; b.vy = dy*k*SPD; b.vz = dz*k*SPD; b.life = 2; b.dmg = Math.min(24, 14 + G.stage*0.7) * D.dmg; b.sx = e.g.position.x; b.sz = e.g.position.z;
+  b.vx = dx*k*SPD; b.vy = dy*k*SPD; b.vz = dz*k*SPD; b.life = 2; b.dmg = Math.min(18, 10 + G.stage*0.55) * D.dmg; b.sx = e.g.position.x; b.sz = e.g.position.z;
   b.m.position.copy(mzP); b.m.lookAt(mzP.x + b.vx, mzP.y + b.vy, mzP.z + b.vz); b.m.visible = true;
   e.fl.visible = true; e.flT = 0.06;
   const dist = Math.hypot(P.x - e.g.position.x, P.z - e.g.position.z);
@@ -1850,10 +1850,10 @@ const aim = { x:0, y:0 };
 const keys = {};
 let firing = false, fresh = false, aiming = false, scoped = false, scopeShown = false, lockMode = false, fallback = false, touchMode = false;
 const DIFFS = {
-  veasy:  { name:tr('매우 쉬움'), spd:0.52, hp:0.38, dmg:0.18, cnt:0.33, int:2.4,  drop:3.2, aim:1.9,  regen:4, regenDelay:4,  hear:0.6,  sight:0.7,  note:tr('처음 해 보는 분용. 좀비가 아주 느리고 약하며 수도 적습니다. 4초 동안 안 맞으면 체력이 회복됩니다.') },
-  easy:   { name:tr('쉬움'),     spd:0.78, hp:0.68, dmg:0.45, cnt:0.58, int:1.5,  drop:1.9, aim:1.25, regen:3, regenDelay:5, hear:0.8,  sight:0.85, note:tr('좀비가 느리고 약하며 수가 적습니다. 아이템이 자주 나옵니다. 5초 동안 안 맞으면 체력이 회복됩니다.') },
-  normal: { name:tr('중간'),     spd:0.93, hp:0.85, dmg:0.8,  cnt:0.85, int:1.15, drop:1.25, aim:0.95, regen:2, regenDelay:6, hear:1,    sight:1,    note:tr('기본 난이도입니다. 6초 동안 안 맞으면 체력이 천천히 회복됩니다.') },
-  hard:   { name:tr('어려움'),   spd:1.06, hp:1.12, dmg:1.2,  cnt:1.15, int:0.9,  drop:0.8, aim:0.7,  hear:1.1,  sight:1.1,  note:tr('좀비가 조금 더 빠르고 단단하며 수가 많습니다.') },
+  veasy:  { name:tr('매우 쉬움'), spd:0.52, hp:0.38, dmg:0.15, cnt:0.33, int:2.4,  drop:3.2, aim:1.9,  regen:4, regenDelay:4,  hear:0.6,  sight:0.7,  note:tr('처음 해 보는 분용. 좀비가 아주 느리고 약하며 수도 적습니다. 4초 동안 안 맞으면 체력이 회복됩니다.') },
+  easy:   { name:tr('쉬움'),     spd:0.78, hp:0.68, dmg:0.38, cnt:0.58, int:1.5,  drop:1.9, aim:1.25, regen:3, regenDelay:5, hear:0.8,  sight:0.85, note:tr('좀비가 느리고 약하며 수가 적습니다. 아이템이 자주 나옵니다. 5초 동안 안 맞으면 체력이 회복됩니다.') },
+  normal: { name:tr('중간'),     spd:0.93, hp:0.85, dmg:0.68, cnt:0.85, int:1.15, drop:1.25, aim:0.95, regen:2, regenDelay:6, hear:1,    sight:1,    note:tr('기본 난이도입니다. 6초 동안 안 맞으면 체력이 천천히 회복됩니다.') },
+  hard:   { name:tr('어려움'),   spd:1.06, hp:1.12, dmg:1.05, cnt:1.15, int:0.9,  drop:0.8, aim:0.7,  hear:1.1,  sight:1.1,  note:tr('좀비가 조금 더 빠르고 단단하며 수가 많습니다.') },
   hell:   { name:tr('지옥'),     spd:1.15, hp:1.32, dmg:1.5,  cnt:1.38, int:0.76, drop:0.55, aim:0.58, hear:1.25, sight:1.2,  note:tr('좀비가 빠르고 단단하며 수가 많습니다. 총 든 좀비가 더 빨리 쏩니다.') }
 };
 // 예전 '어려움' 기록은 이제 '지옥' 기록 (1회 이전)
@@ -1979,7 +1979,7 @@ function startStage(s, quiet){
   G.spawnT = 2; G.stageTime = 0;
   for (const b of bullets){ b.life = 0; b.m.visible = false; }
   if (quiet) return;
-  if (story && G.state !== 'menu' && s % 5 === 0 && s < FINAL + 1) saveCp(s);
+  if (story && G.state !== 'menu' && s >= 2 && s < FINAL + 1) saveCp(s);
   if (story && G.state !== 'menu') stageCut(s); else announce(s);
 }
 function announce(s){
@@ -2087,7 +2087,7 @@ function spawnBoss(s){
   e.boss = true;
   const nm = fin ? tr('망자의 왕') : BOSS_NAMES[(tier - 1) % 3] + (tier > 3 ? ' Lv.' + tier : '');
   e.bs = { st:'intro', t:0, dur:2, cd:1.5, phase:1, last:'', sumT:14, tier, name:nm,
-    k:(D.dmg / H.dmg) * (1 + Math.min(tier - 1, 6)*0.08),
+    k:(D.dmg / 1.2) * (1 + Math.min(tier - 1, 6)*0.08),   // 1.2 = 예전 '어려움' 피해 (지옥 보스 그대로 유지)
     sp:(D.spd / H.spd) * (1 + Math.min(tier - 1, 6)*0.04),
     q:Math.max(0.7, 1 - (tier - 1)*0.05),
     ppx:P.x, ppz:P.z, pvx:0, pvz:0, ammoT:10, combo:0, dir:[0,1], len:0, go:0, hit:false, wind:1 };
@@ -2822,12 +2822,12 @@ function tutUpdate(dt){
   if (TUT.v >= s.need){ TUT.wait = s.timed ? 0.01 : 0.55; tutEl.classList.add('done'); }
 }
 
-/* ---------- 체크포인트 (스토리 5단계마다) ---------- */
+/* ---------- 체크포인트 (스토리 매 단계) ---------- */
 const cpKey = () => 'deadnight_cp' + (diff === 'normal' ? '' : '_' + diff);
 function getCp(){ try { const v = JSON.parse(localStorage.getItem(cpKey()) || 'null'); return v && v.s >= 2 ? v : null; } catch(e){ return null; } }
 function saveCp(st){ const r = WEAPONS.find(w => w.id === 'rifle');
   try { localStorage.setItem(cpKey(), JSON.stringify({ s:st, score:G.score, kills:G.kills, time:G.totalTime, rres:r.res, rcur:r.cur })); } catch(e){}
-  toast(tr('✔ 체크포인트 저장 · ') + st + tr('단계'), 3.5); refreshCont(); }
+  toast(tr('✔ 체크포인트 저장 · ') + st + tr('단계'), 2.2); refreshCont(); }
 function clearCp(){ try { localStorage.removeItem(cpKey()); } catch(e){} refreshCont(); }
 function refreshCont(){ const cp = getCp(), b = $('contBtn'); b.style.display = cp ? '' : 'none'; if (cp) b.textContent = tr('이어하기 · ') + cp.s + tr('단계'); }
 function fromCp(){ const cp = getCp(); if (!cp || !Z.ready) return;
@@ -3082,7 +3082,7 @@ function update(dt){
   const len = Math.hypot(fx, sx); if (len > 1){ fx /= len; sx /= len; }
   const sprint = false;
   if (P.speedT > 0) P.speedT = Math.max(0, P.speedT - dt);
-  const spd = 4.0 * (P.speedT > 0 ? SPEED_MUL : 1);
+  const spd = 4.3 * (P.speedT > 0 ? SPEED_MUL : 1);
   const sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
   P.x += (-sin*fx + cos*sx) * spd * dt; P.z += (-cos*fx - sin*sx) * spd * dt;
   collide(P, 0.42);
