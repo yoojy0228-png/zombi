@@ -514,6 +514,18 @@ let LANG = 'ko'; try { const l = localStorage.getItem('deadnight_lang'); if (l =
 try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'ko' || q === 'en') LANG = q; } catch(e){}
 const EN = LANG === 'en';
 const I18N = {
+  '한서연 박사':"Dr. Han Seo-yeon",
+  '윤태호 중사':"Sgt. Yoon Tae-ho",
+  '…진짜 사람이네요. 무전기 너머로만 듣다가 이렇게 보니까… 이상한 기분이에요.':"…You're real. I've only heard you over the radio. Seeing you in person feels… strange.",
+  '한서연이에요. 받으세요, 제가 가진 마지막 구급상자예요. 전 이걸로 버틸 만큼 버텼어요.':"I'm Han Seo-yeon. Take this — my last med kit. I've already made it last as long as I could.",
+  '다리를 다쳐서 같이는 못 가요. 먼저 가세요. 연구 자료를 챙겨서… 당신이 지나간 길로 따라갈게요.':"My leg is hurt, so I can't keep up. Go ahead. I'll grab the research files… and follow the path you clear.",
+  '박사, 무리하지 마라. 헬기장에서 보자. …생존자, 체력은 회복됐나? 출발해.':"Doctor, don't push yourself. We'll meet at the helipad. …Survivor, you patched up? Move out.",
+  '드디어 얼굴을 보는군. 무전기 목소리만 듣다가… 생각보다 멀쩡하네.':"Finally, a face to go with the voice. You look better than I expected.",
+  '윤태호 중사다. 연료는 확보했다. 이거 받아, 탄약이다. 남은 걸 전부 털어 왔다.':"Sgt. Yoon Tae-ho. Fuel's secured. Here — ammo. Everything I had left.",
+  '본부가 수상하다. 내 구조 요청엔 대답이 없는데, 새벽 시각만 계속 묻는다. …뭔가 숨기고 있어.':"Command is acting strange. They ignore my rescue requests but keep asking about the dawn deadline. …They're hiding something.",
+  '난 하늘에서 길을 봐 주겠다. 출구까지 살아서 와라. 이번엔 약속이다.':"I'll watch your route from the air. Make it to the exit alive. That's a promise this time.",
+  '공단 지대다. 산성을 뱉는 놈들이 있다. 위에서 보고 있겠다. 가라!':"Industrial zone. Some of them spit acid. I'm watching from above. Go!",
+  '해냈어요…! 지금 기록실 문을 열게요. 출구 쪽으로 와 주세요.':"You did it…! I'm opening the records room now. Come to the exit.",
   '연속 할퀴기 — 뒤로 물러나세요':"Claw combo — back off!",
   '회전 베기 — 붉은 원 밖으로! 끝나면 어지러워합니다':"Spin slash — get out of the red circle! It gets dizzy afterward",
   '발구르기 — 너무 붙어 있으면 밀려납니다':"Stomp — stay too close and you get knocked back",
@@ -2030,7 +2042,7 @@ const STORY = [
    cut:['H',tr('도살자예요… 라자루스 3호. 원래는 연구소 경비원이었어요. 저걸 쓰러뜨려야 병원을 빠져나갈 수 있어요!')],
    in:[['Y',tr('돌진할 때 바닥이 빨개지면 옆으로 피해. 벽에 처박히면 잠깐 멈출 거다. 그때 쏴!')]],
    mid:[['H',tr('화났어요! 땅을 내려찍으면 충격파가 퍼져요… 기둥 뒤로 숨어요!')]],
-   after:[['H',tr('해냈어요…! 지금 기록실 문을 열게요.')],['Y',tr('박사, 합류하면 북쪽 헬기장까지 내가 안내하겠다.')],['H',tr('…다리를 다쳐서 빨리 못 걸어요. 먼저 가세요. 연구 자료를 챙겨서 뒤따라갈게요.')]],
+   after:[['H',tr('해냈어요…! 지금 기록실 문을 열게요. 출구 쪽으로 와 주세요.')]],
    doc:[tr('라자루스 실험 기록 — 3호'),tr('피험자 3호. 34세 남성, 연구소 경비원.\n투여 6시간 후 심정지. 9시간 후 재활동.\n근력 340% 증가. 통제 불가.\n격리실 벽을 부수고 탈출함.\n\n— 책임연구원 한서연')]},
  { n:tr('주택가'),
    cut:['Y',tr('주택가다. 총 든 놈들이 늘고 있다. 벽 모서리를 끼고 움직여.')],
@@ -2398,6 +2410,7 @@ function bossDown(e){
 
 const fadeEl = $('fade');
 function clearStage(){
+  if (G.mode === 'story' && G.stage === 5 && !G.metH){ G.metH = true; doctorCut(clearStage); return; }
   if (!G.hurt) unlock('clean');
   if (G.used.pistol && !G.used.rifle && !G.used.knife) unlock('pistol');
   if (P.hp <= 10) unlock('clutch');
@@ -2546,7 +2559,7 @@ function reset(){
   Object.assign(P, { x:0, z:0, yaw:0, pitch:0, hp:100, noHitT:0, regHp:100, w:2, reloading:0, fireCd:0, recoil:0, bob:0, shake:0, switchT:0, swing:0, ads:0, swx:0, swy:0, gap:7, stepN:0, speedT:0, spf:0 });
   for (const w of WEAPONS) if (!w.melee){ w.cur = w.mag; w.res = w.res0; }
   showWeapon(P.w); aiming = false; fresh = false;
-  G.seen = {}; G.pvx = G.pvz = 0; G.lpx = undefined; G.tut = false; G.tutAsked = false;
+  G.seen = {}; G.metH = G.metY = false; G.pvx = G.pvz = 0; G.lpx = undefined; G.tut = false; G.tutAsked = false;
   if (typeof TUT !== 'undefined'){ TUT.on = false; TUT.done = 0; tutEl.classList.remove('show'); }
   Object.assign(G, { stage:0, score:0, kills:0, spawnT:3, stageTime:0, totalTime:0, time:0, groanT:3 });
   for (const b of bullets){ b.life = 0; b.m.visible = false; }
@@ -2636,6 +2649,7 @@ function shotStart(sh){
   cine.txt = sh.txt || ''; cine.n = 0; cineTxt.textContent = ''; cineWho.textContent = sh.who || '';
   if (sh.ttl){ cineTtl.innerHTML = sh.ttl; cineTtl.classList.add('show'); cine.ttlT = sh.d - 0.4; }
   if (sh.who) sfx.radio();
+  flash.intensity = 2.0;
   if (sh.go) sh.go();
 }
 function updateCine(dt){
@@ -2710,7 +2724,8 @@ function stageCut(s){
         go:() => sfx.aim(1), done:() => { gn.laser.visible = false; } });
     }
   }
-  shots.push(descendShot(Math.max(3, 1.4 + st.cut[1].length/30), st.cut[1], WHO[st.cut[0]]));
+  if (s === 7 && !G.metY){ G.metY = true; shots.push(...sergeantCut(s)); }
+  else shots.push(descendShot(Math.max(3, 1.4 + st.cut[1].length/30), st.cut[1], WHO[st.cut[0]]));
   cut(shots, () => { last = performance.now(); play(); if (s === 1) hint(); radioSeq(st.in, 1.2); });
 }
 // 엔딩: 헬기
@@ -2767,6 +2782,139 @@ function endingCut(){
   ];
   shots[shots.length-1].done = () => heliHide();
   cut(shots, () => { heliHide(); victory(); });
+}
+// ---------- 등장인물 (컷신용 3D 인물) ----------
+function makeNpc(kind){
+  const g = new THREE.Group(), doc = kind === 'H';
+  const M = c => new THREE.MeshStandardMaterial({ color:c, roughness:1, metalness:0 });
+  const skin = M(doc ? 0x7d6150 : 0x75573f), hair = M(0x17110e), dark = M(0x15171a), eye = new THREE.MeshBasicMaterial({ color:0x0b0b0b });
+  const top = doc ? M(0x5e5d59) : M(0x3a4430), shirt = doc ? M(0x34465a) : M(0x2b3326), pants = doc ? M(0x23262c) : M(0x323b2a), vest = M(0x262b22), boot = M(0x141414);
+  const mk = (geo, m, sx, sy, sz, x, y, z, par) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = SHADOWS; (par || g).add(o); return o; };
+  const body = new THREE.Group(); g.add(body);
+  // 다리
+  const leg = x => { const h = new THREE.Group(); h.position.set(x, 0.88, 0); body.add(h);
+    mk(BOX, pants, 0.17, 0.48, 0.19, 0, -0.24, 0, h);
+    const kn = new THREE.Group(); kn.position.y = -0.46; h.add(kn); mk(BOX, pants, 0.15, 0.44, 0.17, 0, -0.2, 0, kn); mk(BOX, boot, 0.17, 0.12, 0.27, 0, -0.42, 0.04, kn);
+    h.kn = kn; return h; };
+  const legL = leg(-0.11), legR = leg(0.11);
+  if (doc) mk(BOX, M(0x8a857a), 0.155, 0.09, 0.175, 0.11, 0.58, 0, body);   // 다친 다리 붕대
+  // 몸통
+  const up = new THREE.Group(); up.position.y = 0.9; body.add(up);
+  mk(BOX, shirt, 0.42, 0.56, 0.24, 0, 0.3, 0, up);
+  if (doc){ mk(BOX, top, 0.47, 0.6, 0.27, 0, 0.29, -0.005, up); mk(BOX, top, 0.47, 0.42, 0.27, 0, -0.18, -0.005, up);   // 실험복 (무릎까지)
+    mk(BOX, shirt, 0.12, 0.5, 0.02, 0, 0.32, 0.14, up); mk(BOX, M(0x6a6d70), 0.07, 0.09, 0.02, -0.13, 0.42, 0.145, up); }   // 앞섶·명찰
+  else { mk(BOX, vest, 0.48, 0.42, 0.3, 0, 0.32, 0, up); for (const x of [-0.13, 0, 0.13]) mk(BOX, M(0x30372a), 0.1, 0.13, 0.06, x, 0.24, 0.16, up);
+    mk(BOX, M(0x4a5040), 0.06, 0.06, 0.02, 0.16, 0.48, 0.155, up); }
+  // 머리
+  const head = new THREE.Group(); head.position.y = 0.68; up.add(head);
+  mk(BOX, skin, 0.1, 0.09, 0.1, 0, -0.06, 0, head);
+  mk(SPH, skin, 0.13, 0.15, 0.14, 0, 0.1, 0.01, head);
+  mk(BOX, eye, 0.035, 0.022, 0.01, -0.05, 0.12, 0.135, head); mk(BOX, eye, 0.035, 0.022, 0.01, 0.05, 0.12, 0.135, head);
+  if (doc){ mk(SPH, hair, 0.145, 0.13, 0.15, 0, 0.16, -0.01, head); mk(BOX, hair, 0.27, 0.26, 0.1, 0, 0.0, -0.09, head);   // 머리카락
+    mk(SPH, hair, 0.07, 0.11, 0.07, 0, 0.06, -0.17, head);   // 묶은 머리
+    mk(BOX, dark, 0.22, 0.012, 0.01, 0, 0.125, 0.142, head); mk(BOX, dark, 0.075, 0.05, 0.008, -0.05, 0.12, 0.143, head); mk(BOX, dark, 0.075, 0.05, 0.008, 0.05, 0.12, 0.143, head); }   // 안경
+  else { mk(SPH, M(0x2f3829), 0.16, 0.11, 0.17, 0, 0.19, 0, head); mk(BOX, M(0x2f3829), 0.3, 0.025, 0.32, 0, 0.15, 0.01, head);   // 헬멧
+    mk(BOX, M(0x3a2c22), 0.13, 0.03, 0.01, 0, 0.03, 0.135, head); }   // 수염 자국
+  // 팔
+  const arm = (x, sl) => { const sh = new THREE.Group(); sh.position.set(x, 0.55, 0); up.add(sh);
+    mk(BOX, sl, 0.12, 0.32, 0.13, 0, -0.15, 0, sh);
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el); mk(BOX, sl, 0.11, 0.28, 0.12, 0, -0.13, 0, el); mk(BOX, skin, 0.08, 0.09, 0.09, 0, -0.31, 0, el);
+    sh.el = el; return sh; };
+  const armL = arm(-0.27, doc ? top : M(0x3a4430)), armR = arm(0.27, doc ? top : M(0x3a4430));
+  let gun = null, item = null;
+  if (!doc){ gun = new THREE.Group(); gun.position.set(0.02, 0.28, 0.22); up.add(gun);
+    mk(BOX, gunBodyM, 0.07, 0.11, 0.66, 0, 0, 0, gun); mk(BOX, gunBodyM, 0.05, 0.16, 0.06, 0, -0.1, 0.06, gun); mk(BOX, gunBodyM, 0.04, 0.05, 0.3, 0, 0.03, 0.42, gun);
+    armL.rotation.set(-1.15, 0, 0.35); armL.el.rotation.x = -0.6; armR.rotation.set(-0.7, 0, -0.2); armR.el.rotation.x = -0.9; }
+  else { item = mk(BOX, M(0x7a1d1d), 0.2, 0.15, 0.08, 0, -0.34, 0.07, armR.el); mk(BOX, M(0xe8e2d6), 0.06, 0.13, 0.085, 0, -0.34, 0.07, armR.el); mk(BOX, M(0xe8e2d6), 0.15, 0.04, 0.085, 0, -0.34, 0.07, armR.el); item.visible = false; }
+  g.visible = false; scene.add(g);
+  return { g, body, up, head, legL, legR, armL, armR, gun, item, doc, ph:0, x:0, z:0, yaw:0 };
+}
+const npcs = {};
+function npc(kind){ return npcs[kind] || (npcs[kind] = makeNpc(kind)); }
+function npcHide(){ for (const k in npcs) npcs[k].g.visible = false; }
+// 걷기 / 서 있기 자세 (절뚝거림 포함)
+function npcPose(n, dt, walk, look){
+  // 카메라에 달린 손전등이 가까운 인물을 하얗게 날리지 않도록 거리에 맞춰 줄임
+  flash.intensity = Math.min(2.0, 0.2 + camera.position.distanceTo(n.g.position)*0.24);
+  n.ph += dt*(walk ? (n.doc ? 5.2 : 7) : 1.6);
+  const s = Math.sin(n.ph), w = walk ? 1 : 0;
+  n.legL.rotation.x = s*0.55*w; n.legR.rotation.x = -s*(n.doc ? 0.3 : 0.55)*w;
+  n.legL.kn.rotation.x = Math.max(0, -s)*0.7*w; n.legR.kn.rotation.x = Math.max(0, s)*(n.doc ? 0.25 : 0.7)*w;
+  n.body.position.y = walk ? Math.abs(s)*0.04 - (n.doc ? Math.max(0, -s)*0.06 : 0) : Math.sin(n.ph)*0.006;
+  n.up.rotation.z = n.doc && walk ? -s*0.08 : 0;
+  if (n.doc && !n.hold){ n.armL.rotation.x = -s*0.3*w; n.armR.rotation.x = s*0.2*w; n.armR.el.rotation.x = 0; }
+  if (n.doc && n.hold){ n.armR.rotation.x += (-1.25 - n.armR.rotation.x)*Math.min(1, dt*5); n.armR.el.rotation.x += (-0.25 - n.armR.el.rotation.x)*Math.min(1, dt*5); }
+  if (look){ let df = Math.atan2(look[0] - n.x, look[1] - n.z) - n.g.rotation.y; while (df > Math.PI) df -= Math.PI*2; while (df < -Math.PI) df += Math.PI*2;
+    n.head.rotation.y += (Math.max(-0.9, Math.min(0.9, df)) - n.head.rotation.y)*Math.min(1, dt*4); }
+}
+function npcPlace(n, x, z, yaw){ n.x = x; n.z = z; n.g.position.set(x, 0, z); if (yaw !== undefined) n.g.rotation.y = yaw; n.g.visible = true; }
+// 플레이어 주변에서 벽 없이 보이는 빈 자리 찾기
+function openSpot(x, z, ang, r){
+  for (let k=0; k<16; k++){ const a = ang + (k % 2 ? 1 : -1)*Math.ceil(k/2)*0.4;
+    for (const rr of [r, r*0.8, r*0.6]){ const nx = x + Math.sin(a)*rr, nz = z + Math.cos(a)*rr;
+      let ok = true; for (const o of [[0.45,0],[-0.45,0],[0,0.45],[0,-0.45]]) if (solid(Math.floor((nx + o[0])/CS), Math.floor((nz + o[1])/CS))) ok = false;
+      if (ok && los(x, z, nx, nz)) return [nx, nz, a]; } }
+  return [x + Math.sin(ang)*1.4, z + Math.cos(ang)*1.4, ang];
+}
+const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
+// 5단계 출구: 기록실에서 나온 한서연 박사
+function doctorCut(then){
+  const H = npc('H'), px = P.x, pz = P.z, f = P.yaw + Math.PI; let gave = false;
+  const far = openSpot(px, pz, f, 6), a = far[2];
+  const sx = far[0], sz = far[1], ex = px + Math.sin(a)*2.1, ez = pz + Math.cos(a)*2.1;
+  npcPlace(H, sx, sz, yawTo(sx, sz, px, pz)); H.hold = false; H.item.visible = false;
+  pillar.visible = ring.visible = false;   // 출구 빛기둥 위에 서 있으므로 잠깐 숨김
+  const side = a + Math.PI/2, mx = (px + ex)/2, mz = (pz + ez)/2;
+  const shots = [
+    { d:5.2, who:tr('한서연 박사'), txt:tr('…진짜 사람이네요. 무전기 너머로만 듣다가 이렇게 보니까… 이상한 기분이에요.'), free:true,
+      cam:k => [px, EYE, pz, mix(sx, ex, k), 1.45, mix(sz, ez, k)],
+      tick:(dt, k) => { npcPlace(H, mix(sx, ex, Math.min(1, k*1.05)), mix(sz, ez, Math.min(1, k*1.05))); npcPose(H, dt, k < 0.95, [px, pz]); } },
+    { d:5.4, who:tr('한서연 박사'), txt:tr('한서연이에요. 받으세요, 제가 가진 마지막 구급상자예요. 전 이걸로 버틸 만큼 버텼어요.'),
+      go:() => { H.hold = true; H.item.visible = true; },
+      cam:k => [ex + Math.sin(a + Math.PI)*mix(1.6, 1.25, k) + Math.sin(side)*0.45, 1.62, ez + Math.cos(a + Math.PI)*mix(1.6, 1.25, k) + Math.cos(side)*0.45, ex, 1.5, ez],
+      tick:dt => npcPose(H, dt, false, [px, pz]) },
+    { d:5.6, who:tr('한서연 박사'), txt:tr('다리를 다쳐서 같이는 못 가요. 먼저 가세요. 연구 자료를 챙겨서… 당신이 지나간 길로 따라갈게요.'),
+      go:() => { H.hold = false; H.item.visible = false; if (!gave){ gave = true; P.hp = 100; sfx.pickup(); } },
+      cam:k => [px - Math.sin(a)*0.9 + Math.sin(side)*0.7, mix(1.85, 1.7, k), pz - Math.cos(a)*0.9 + Math.cos(side)*0.7, ex, 1.3, ez],
+      tick:dt => { npcPose(H, dt, false, [L.goal.x, L.goal.z]); } },
+    { d:4.4, who:WHO.Y, txt:tr('박사, 무리하지 마라. 헬기장에서 보자. …생존자, 체력은 회복됐나? 출발해.'), free:true,
+      cam:k => [px, EYE, pz, ex, mix(1.45, 1.35, k), ez],
+      tick:dt => npcPose(H, dt, false, [px, pz]) }
+  ];
+  shots[shots.length - 1].done = () => { npcHide(); pillar.visible = ring.visible = true; };
+  cut(shots, () => { npcHide(); pillar.visible = ring.visible = true; if (!gave){ gave = true; P.hp = 100; } last = performance.now(); then(); });
+}
+// 7단계 시작: 헬기 연료를 확보한 윤태호 중사
+function sergeantCut(s){
+  const Y = npc('Y'); if (!heli) heli = buildHeli();
+  const px = P.x, pz = P.z; let gave = false;
+  const give = () => { if (gave) return; gave = true; for (const w of WEAPONS) if (!w.melee && isFinite(w.res0)) w.res = Math.min(w.res0*3, w.res + w.box*2); sfx.pickup(); refreshHud(); };
+  const fw = Math.atan2(-Math.sin(P.yaw), -Math.cos(P.yaw));
+  const spot = openSpot(px, pz, fw, 5), a = spot[2];
+  const yx = spot[0], yz = spot[1], ex = px + Math.sin(a)*2.4, ez = pz + Math.cos(a)*2.4;
+  const hx = yx + Math.sin(a)*2.5, hz = yz + Math.cos(a)*2.5;
+  npcPlace(Y, yx, yz, yawTo(yx, yz, px, pz));
+  heli.g.visible = true;
+  const side = a + Math.PI/2, mx = (px + ex)/2, mz = (pz + ez)/2;
+  const shots = [
+    { d:4.6, who:tr('윤태호 중사'), txt:tr('드디어 얼굴을 보는군. 무전기 목소리만 듣다가… 생각보다 멀쩡하네.'), free:true,
+      cam:k => [px, EYE, pz, mix(yx, ex, k), mix(2.2, 1.55, k), mix(yz, ez, k)],
+      tick:(dt, k) => { npcPlace(Y, mix(yx, ex, Math.min(1, k*1.1)), mix(yz, ez, Math.min(1, k*1.1))); npcPose(Y, dt, k < 0.9, [px, pz]); heliAt(hx, 11, hz, a, dt); } },
+    { d:5.6, who:tr('윤태호 중사'), txt:tr('윤태호 중사다. 연료는 확보했다. 이거 받아, 탄약이다. 남은 걸 전부 털어 왔다.'),
+      go:() => give(),
+      cam:k => [ex + Math.sin(a + Math.PI)*mix(1.7, 1.35, k) - Math.sin(side)*0.5, 1.7, ez + Math.cos(a + Math.PI)*mix(1.7, 1.35, k) - Math.cos(side)*0.5, ex, 1.55, ez],
+      tick:dt => { npcPose(Y, dt, false, [px, pz]); heliAt(hx, 11, hz, a, dt); } },
+    { d:5.4, who:tr('윤태호 중사'), txt:tr('본부가 수상하다. 내 구조 요청엔 대답이 없는데, 새벽 시각만 계속 묻는다. …뭔가 숨기고 있어.'),
+      cam:k => [px - Math.sin(a)*0.9 - Math.sin(side)*0.7, 1.75, pz - Math.cos(a)*0.9 - Math.cos(side)*0.7, ex, mix(1.35, 1.6, k), ez],
+      tick:(dt, k) => { npcPose(Y, dt, false, [hx, hz]); Y.head.rotation.x = -0.5*k; heliAt(mix(hx, ex, k), mix(11, 8.5, k), mix(hz, ez, k), a, dt); } },
+    { d:4.4, txt:tr('난 하늘에서 길을 봐 주겠다. 출구까지 살아서 와라. 이번엔 약속이다.'), free:true, fog:0.016,
+      cam:k => [px, EYE, pz, ex, mix(3, 9, k), ez],
+      tick:(dt, k) => { const y = Math.min(7, k*9); npcPlace(Y, ex, ez); Y.g.position.y = y; npcPose(Y, dt, true); Y.armL.rotation.x = Y.armR.rotation.x = -2.6;
+        heliAt(ex, 8.5 + k*k*6, ez, a, dt); Y.g.visible = y < 6.8; } }
+  ];
+  shots[shots.length - 1].done = () => { npcHide(); heliHide(); give(); };
+  shots.push(descendShot(4.2, tr('공단 지대다. 산성을 뱉는 놈들이 있다. 위에서 보고 있겠다. 가라!'), WHO.Y));
+  return shots;
 }
 /* ---------- 업적 ---------- */
 const ACH = [
