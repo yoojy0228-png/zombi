@@ -149,6 +149,7 @@
     display:flex; align-items:baseline; gap:14px; padding:10px 20px 11px; border-left:3px solid var(--toxic); opacity:0; transform:translate(-50%,10px); transition:opacity .5s, transform .5s; }
   #radio.show { opacity:1; transform:translate(-50%,0); }
   #radio.h { border-left-color:#7ab8ff; } #radio.h .who { color:#7ab8ff; }
+  #radio.b { border-left-color:#c84a4a; } #radio.b .who { color:#e07070; } #radio.b .msg { letter-spacing:.04em; }
   #radio.s { border-left-color:#888; } #radio.s .who { color:#999; } #radio.s .msg { opacity:.7; letter-spacing:.06em; }
   #radio .who { flex-shrink:0; white-space:nowrap; font-size:11px; letter-spacing:.18em; color:var(--toxic); }
   #radio .msg { font-size:15px; line-height:1.5; }
@@ -479,8 +480,8 @@
     <h1 class="display" style="font-size:clamp(44px,10vw,92px)">탈출 <em>성공</em></h1>
     <div class="story">
       <p>헬기가 장벽을 넘는 순간, 해림 위로 첫 번째 폭탄이 떨어졌다. 미로 같던 도시는 불길 속으로 사라졌다.</p>
-      <p class="rad">윤태호 중사가 당신의 어깨를 두드린다. "열 개의 봉쇄선을 혼자 뚫은 건 네가 처음이다. …고맙다."</p>
-      <p>사흘 뒤, 한서연 박사가 가져온 자료가 세상에 공개되었다. 라자루스 프로젝트와 정화 작전의 책임자들은 하나둘 법정에 섰다.</p>
+      <p class="rad">윤태호 중사가 당신의 어깨를 두드린다. "열 개의 봉쇄선을 혼자 뚫다니. …이번엔 약속을 지켰군. 고맙다."</p>
+      <p>사흘 뒤, 한서연 박사가 가져온 자료가 세상에 공개되었다. 라자루스 프로젝트와 정화 작전의 책임자들은 하나둘 법정에 섰다. 그리고 당신의 피에서, 첫 번째 치료제가 만들어지기 시작했다.</p>
       <p style="opacity:.7">하지만 폭격이 끝난 잿더미 아래에서, 무언가가 다시 손가락을 움직였다. <span style="color:var(--toxic)">— 무한 모드에서 계속</span></p>
     </div>
     <div class="res">
@@ -516,17 +517,48 @@ let LANG = 'ko'; try { const l = localStorage.getItem('deadnight_lang'); if (l =
 try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'ko' || q === 'en') LANG = q; } catch(e){}
 const EN = LANG === 'en';
 const I18N = {
+  '놈들은 끝이 없다. 전부 상대하려 들지 말고, 출구만 보고 움직여.':"There's no end to them. Don't try to fight them all — keep your eyes on the exit and keep moving.",
+  '하나 묻자. 그 대피소엔 수십 명이 있었을 텐데… 어떻게 너 혼자 남았지? …아니, 됐다. 지금은 살아남는 게 먼저다.':"Let me ask you something. That shelter must have held dozens of people… so how are you the only one left? …Never mind. Staying alive comes first.",
+  '"해림 생명공학연구소 — 라자루스 프로젝트 2차 임상 참가자 모집.\n사례비 300만 원, 숙식 제공."\n\n전단 뒷면에 볼펜으로 휘갈긴 글씨가 있다.\n"가지 마. 1차에 들어간 사람 중에 돌아온 사람이 없어."':"\"Haerim Biotech Institute — Lazarus Project: Phase 2 clinical trial volunteers wanted.\n3,000,000 won compensation. Room and board provided.\"\n\nSomeone has scrawled on the back in ballpoint pen:\n\"Don't go. Nobody who went into Phase 1 ever came back.\"",
+  '이 채널에 누구지? 레이더엔 아무도 안 잡혔는데. 신원을 밝혀라.':"Who's on this channel? Nobody showed up on my radar. Identify yourself.",
+  '한서연… 해림 생명공학연구소 연구원이에요. 해림병원 지하 기록실에 숨어 있어요. 제발… 데리러 와 주세요.':"Han Seo-yeon… I'm a researcher at Haerim Biotech Institute. I'm hiding in the basement records room of Haerim Hospital. Please… come and get me.",
+  '지하라서 레이더에 안 잡혔던 거군. 연구소라고 했나? 박사, 이 감염에 대해 뭔가 알고 있나?':"Underground — that's why my radar missed you. The institute, you said? Doctor, do you know something about this infection?",
+  '…전부 다요. 그런데 이건 군 주파수예요. 누가 엿듣고 있을지 몰라요. 만나서 이야기할게요.':"…Everything. But this is a military frequency. Someone could be listening. I'll tell you in person.",
+  '경찰서 쪽 감염자들은 총을 쏴요. 감염돼도 몸에 밴 동작은 남거든요.':"The infected near the police station can shoot. Even after infection, the body remembers what it was trained to do.",
+  '박사, 엿듣는 놈이 있으면 들으라지. 지금 말해. 라자루스가 대체 뭐지?':"Doctor, if someone's listening, let them listen. Tell me now. What the hell is Lazarus?",
+  '처음엔… 죽은 사람을 되살리려고 만든 약이었어요. 그런데 군이 돈을 대면서 목표가 바뀌었죠. 고통도 두려움도 모르는, 죽지 않는 병사로.':"At first… it was a drug to bring the dead back to life. But once the military started paying, the goal changed. Soldiers who feel no pain, no fear — soldiers who don't die.",
+  '1차 임상 피험자 3호. 34세 남성, 연구소 경비원.\n투여 6시간 후 심정지. 9시간 후 재활동.\n근력 340% 증가. 통제 불가.\n격리실 벽을 부수고 탈출함.\n\n— 책임연구원 한서연':"Phase 1 trial, Subject 3. Male, 34, institute security guard.\nCardiac arrest 6 hours after dosing. Reanimated after 9 hours.\nMuscle strength up 340%. Uncontrollable.\nBroke through the isolation room wall and escaped.\n\n— Lead researcher Han Seo-yeon",
+  '사고였어요. 그런데 막을 수 있었어요. 3호가 격리실을 부수고 나갔을 때, 연구소는 신고 대신 문을 잠그고 기록부터 태웠어요.':"It was an accident. But it could have been stopped. When Subject 3 broke out of isolation, the institute locked its doors and burned the records instead of reporting it.",
+  '…군 돈으로 한 실험이 들통날까 봐서였겠지.':"…Because they were scared the experiment the military paid for would come out.",
+  '공단 지대다. 산성을 뱉는 놈들이 있다. 멈추지 마라. 가!':"Industrial zone. Some of them spit acid. Don't stop. Go!",
+  '…방금 본부에서 연락이 왔다. 이상하군. 내 구조 요청엔 대답도 없이, "정화 작전" 시각만 확인하고 끊었어.':"…Command just called. Strange. They didn't answer my rescue request — just confirmed the time for \"Operation Cleanse\" and hung up.",
+  '확인했다. 새벽 다섯 시, 이 도시는 폭격된다. "정화"는 소독이 아니었어. 생존자까지 전부 묻어 버리겠다는 거다.':"Confirmed. At 5 a.m., this city gets bombed. \"Cleanse\" never meant disinfection. They mean to bury everyone, survivors included.",
+  '"혹시 제가 끝까지 못 가면, 이 녹음을 들은 분께 부탁할게요.\n기록실에서 알았어요. 라자루스 0호는 폐기되지 않았어요.\n연구소가 처음 만든 개체… 제 동생 수호예요.\n그 애를… 이제 쉬게 해 주세요."':"\"If I don't make it to the end, I'm asking whoever hears this.\nI found out in the records room. Lazarus Subject 0 was never destroyed.\nThe very first one the institute made… my little brother, Su-ho.\nPlease… let him rest now.\"",
+  '마지막 검문소다. 사흘 전까지 여길 지키던 건… 내 분대였다.':"The last checkpoint. Until three days ago, the men holding it were… my squad.",
+  '살았어요. 고가도로 끝에서 지하도를 찾아서 헬기장 쪽으로 먼저 왔어요. 그런데… 수호가 여기 있어요. 헬기장 한가운데에.':"I'm alive. I found an underpass at the end of the overpass and reached the helipad ahead of you. But… Su-ho is here. Right in the middle of the helipad.",
+  '…치직… 윤태호 중사, 즉시 귀환하라. 생존자 회수는 승인되지 않았다. 반복한다—':"…kzzt… Sgt. Yoon Tae-ho, return to base immediately. Survivor recovery is not authorized. I repeat—",
+  '…잡음이 심해서 안 들린다, 본부. 사흘 전, 데리러 오겠다던 약속을 못 지켰다. 이번엔 지킨다.':"…Too much static, Command. Can't hear you. Three days ago I broke my promise to come back for my men. This time I'm keeping it.",
+  '0호가 울부짖으면 주변 것들이 몰려와요. …그 애는 3년 전에 이미 죽었어요. 저건 연구소가 만든 껍데기예요. 끝내 주세요.':"When Subject 0 howls, the others come running. …He died three years ago. That's just a shell the institute made. Please, end it.",
+  '놈이 쓰러졌다! 박사부터 태우겠다. 넌 신호탄 옆으로 와라!':"It's down! I'm picking up the doctor first. Get to the flare!",
+  '피험자 0호. 한수호, 19세. 교통사고로 뇌사 판정.\n보호자인 누나 한서연(당시 연구원)의 요청으로 첫 투여.\n투여 41시간 후 재활동. 의식 없음. 극도의 공격성.\n\n한서연 연구원은 즉시 폐기를 요청함.\n※ 국방부 지시로 비밀 보존. 본인에게는 "폐기 완료"로 보고할 것.':"Subject 0. Han Su-ho, age 19. Declared brain-dead after a car accident.\nFirst dose given at the request of his guardian — his sister, Han Seo-yeon (then a researcher).\nReanimated 41 hours after dosing. No consciousness. Extreme aggression.\n\nResearcher Han Seo-yeon requested immediate termination.\n※ Preserved in secret on Ministry of Defense orders. Report to her as \"terminated.\"",
+  '무너진 지하 대피소. 당신은 홀로 눈을 떴다. 기억은 흐릿하고, 손목엔 낯선 병원 팔찌가 채워져 있다. 곁에 남은 건 칼과 권총, 돌격소총 하나.':"A collapsed underground shelter. You wake up alone. Your memory is a blur, and an unfamiliar hospital wristband is clamped around your wrist. All you have left: a knife, a pistol, and an assault rifle.",
+  '…들리나? 생존자 신호가 잡혔다. 구조대 윤태호 중사다. 출구마다 초록 신호탄이 보일 거다. 군이 남겨 둔 대피로 표시다.':"…Can you hear me? I've picked up a survivor signal. This is Sgt. Yoon Tae-ho, rescue unit. You'll see a green flare at every exit — evacuation markers the army left behind.",
+  '장벽의 대공포 때문에 헬기는 도시 안으로 못 들어간다. 봉쇄선 열 개를 넘어 북쪽 헬기장까지 와라. 새벽이 지나면… 아무도 데리러 오지 않는다.':"The anti-aircraft guns on the wall keep my chopper out of the city. Get past ten blockades to the north helipad. After dawn… no one is coming for you.",
+  '…진짜 사람이네요. 잠깐, 그 팔… 물린 자국이잖아요. 그런데 어떻게 아직 멀쩡하죠?':"…You're real. Wait — your arm… those are bite marks. So how are you still yourself?",
+  '그 팔찌… 2차 임상 참가자 번호예요. 당신, 제가 만든 백신 후보를 맞았어요. 그래서 변하지 않은 거예요.':"That wristband… it's a Phase 2 trial number. You were given the vaccine candidate I made. That's why you haven't turned.",
+  '기억이 안 나도 괜찮아요. 대피소에서 혼자 살아남은 것도 그 덕분이에요. 받으세요, 제 마지막 구급상자예요.':"It's okay if you don't remember. It's also why you were the only one in the shelter who survived. Here — my last med kit.",
+  '당신 피가 치료제의 열쇠예요. 꼭 살아서 나가요. 전 다리를 다쳐서… 당신이 지나간 길로 따라갈게요.':"Your blood is the key to a cure. You have to get out alive. My leg is hurt… I'll follow the path you clear.",
+  '…그래서 혼자 남았던 거군. 박사, 무리하지 마라. 헬기장에서 보자. 생존자, 출발해.':"…So that's how you were the only one left. Doctor, don't push yourself. See you at the helipad. Survivor, move out.",
+  '윤태호 중사다. 연료가 바닥나서 공단 굴뚝 사이로 낮게 숨어 들어왔다. 이거 받아, 남은 탄약 전부다.':"Sgt. Yoon Tae-ho. I ran low on fuel, so I slipped in low between the factory chimneys. Here — every round I've got left.",
+  '같이 가자는 말은 하지 마. 사람을 매달고 장벽 높이로 뜨는 순간 대공포에 걸린다. 사각지대는 북쪽 헬기장 위뿐이야.':"Don't ask to come along. The moment I climb to wall height with someone on the ladder, the AA guns get us. The only blind spot is over the north helipad.",
+  '헬기장에서 기다리겠다. 출구까지 살아서 와라. 이번엔… 꼭 데리러 간다.':"I'll be waiting at the helipad. Make it to the exit alive. This time… I'm coming for you, no matter what.",
+  '박사는 태웠다! 이제 너다. 신호탄 옆에서 기다려라, 지금 내려간다!':"I've got the doctor! You're next. Wait by the flare — coming down now!",
+  '사다리를 잡자 누군가 당신의 손을 붙잡아 끌어올렸다. 먼저 헬기에 오른 한서연 박사였다. 다른 손엔 작은 저장장치가 쥐여 있었다.':"As you grab the ladder, someone takes your hand and hauls you up. It's Dr. Han Seo-yeon, already aboard — a small data drive clutched in her other hand.",
+  '이 안에 전부 있어요. 라자루스도, 정화 작전도. 그리고 당신이 살아 있으니까… 치료제도 만들 수 있어요.':"It's all in here. Lazarus, Operation Cleanse, everything. And because you're alive… we can make a cure.",
+  '📻 본부':"📻 Command",
   '한서연 박사':"Dr. Han Seo-yeon",
   '윤태호 중사':"Sgt. Yoon Tae-ho",
-  '…진짜 사람이네요. 무전기 너머로만 듣다가 이렇게 보니까… 이상한 기분이에요.':"…You're real. I've only heard you over the radio. Seeing you in person feels… strange.",
-  '한서연이에요. 받으세요, 제가 가진 마지막 구급상자예요. 전 이걸로 버틸 만큼 버텼어요.':"I'm Han Seo-yeon. Take this — my last med kit. I've already made it last as long as I could.",
-  '다리를 다쳐서 같이는 못 가요. 먼저 가세요. 연구 자료를 챙겨서… 당신이 지나간 길로 따라갈게요.':"My leg is hurt, so I can't keep up. Go ahead. I'll grab the research files… and follow the path you clear.",
-  '박사, 무리하지 마라. 헬기장에서 보자. …생존자, 체력은 회복됐나? 출발해.':"Doctor, don't push yourself. We'll meet at the helipad. …Survivor, you patched up? Move out.",
   '드디어 얼굴을 보는군. 무전기 목소리만 듣다가… 생각보다 멀쩡하네.':"Finally, a face to go with the voice. You look better than I expected.",
-  '윤태호 중사다. 연료는 확보했다. 이거 받아, 탄약이다. 남은 걸 전부 털어 왔다.':"Sgt. Yoon Tae-ho. Fuel's secured. Here — ammo. Everything I had left.",
-  '본부가 수상하다. 내 구조 요청엔 대답이 없는데, 새벽 시각만 계속 묻는다. …뭔가 숨기고 있어.':"Command is acting strange. They ignore my rescue requests but keep asking about the dawn deadline. …They're hiding something.",
-  '난 하늘에서 길을 봐 주겠다. 출구까지 살아서 와라. 이번엔 약속이다.':"I'll watch your route from the air. Make it to the exit alive. That's a promise this time.",
-  '공단 지대다. 산성을 뱉는 놈들이 있다. 위에서 보고 있겠다. 가라!':"Industrial zone. Some of them spit acid. I'm watching from above. Go!",
   '해냈어요…! 지금 기록실 문을 열게요. 출구 쪽으로 와 주세요.':"You did it…! I'm opening the records room now. Come to the exit.",
   '연속 할퀴기 — 뒤로 물러나세요':"Claw combo — back off!",
   '회전 베기 — 붉은 원 밖으로! 끝나면 어지러워합니다':"Spin slash — get out of the red circle! It gets dizzy afterward",
@@ -611,38 +643,28 @@ const I18N = {
   '<small>끝없는 미로 · 얼마나 버틸 수 있나</small>':"<small>An endless maze · How long can you last?</small>",
   '지하 대피소':"Underground Shelter",
   '…들리나? 구조대 윤태호 중사다. 신호를 따라와. 첫 번째 출구는 저 초록 신호탄이다.':"…Can you hear me? This is Sgt. Yoon Tae-ho, rescue team. Follow the signal. The first exit is that green flare.",
-  '놈들은 소리에 몰려든다. 총알은 아끼고, 멈추지 마.':"They're drawn to noise. Save your bullets, and keep moving.",
   '길에 서류 같은 게 떨어져 있으면 챙겨. 이 사태에 대해 아는 게 너무 없다.':"If you find any papers lying around, grab them. We know far too little about what happened here.",
   '잘하고 있다. 내 레이더에 잡히는 생존 신호는… 너 하나뿐이다.':"You're doing well. The only survivor signal on my radar… is you.",
   '출구가 가깝다. 신호탄 아래로 뛰어!':"The exit is close. Run for the flare!",
   '격리 통지문':"Quarantine Notice",
-  '해림시 전역에 1급 격리 명령을 발령한다.\n원인 불명의 감염병 확산에 따라 모든 시민은 실내에 대기하며 군의 안내를 기다릴 것.\n\n— 국방부 재난대응본부':"A Level 1 quarantine order is hereby issued for all of Haerim.\\nDue to the spread of an infection of unknown origin, all citizens must stay indoors and await instructions from the military.\\n\\n— Ministry of Defense, Disaster Response HQ",
+  '해림시 전역에 1급 격리 명령을 발령한다.\n원인 불명의 감염병 확산에 따라 모든 시민은 실내에 대기하며 군의 안내를 기다릴 것.\n\n— 국방부 재난대응본부':"A Level 1 quarantine order is hereby issued for all of Haerim.\nDue to the spread of an infection of unknown origin, all citizens must stay indoors and await instructions from the military.\n\n— Ministry of Defense, Disaster Response HQ",
   '시장 골목':"Market Alley",
   '시장 골목이다. 출구 쪽에 덩치 큰 놈이 버티고 있다. 정면으로 붙지 말고 거리를 벌려.':"Market alley. A big one is holding the exit. Don't go at it head-on — keep your distance.",
   '저놈들… 사흘 전까진 이 시장 상인들이었겠지.':"Those things… three days ago they were probably the vendors in this market.",
-  '하나 묻자. 그 대피소엔 어떻게 혼자 남았지? …아니, 됐다. 지금은 살아남는 게 먼저다.':"Let me ask you something. How were you the only one left in that shelter? …No, forget it. Staying alive comes first.",
   '거의 다 왔다. 덩치를 조심해!':"Almost there. Watch out for the big one!",
   '찢어진 전단지':"Torn Flyer",
-  '"해림 생명공학연구소 — 라자루스 프로젝트 임상 참가자 모집.\n사례비 300만 원, 숙식 제공."\n\n전단 뒷면에 볼펜으로 휘갈긴 글씨가 있다.\n"가지 마. 들어간 사람 중에 돌아온 사람이 없어."':"\"Haerim Biotech Institute — Lazarus Project: clinical trial volunteers wanted.\\n3,000,000 won compensation. Room and board provided.\"\\n\\nSomeone has scrawled on the back in ballpoint pen:\\n\"Don't go. Nobody who went in ever came back.\"",
   '폐교':"Abandoned School",
   '폐교 구역이다. 빠른 놈들이 섞여 있다. 탄약이 떨어지면 권총을 써.':"Abandoned school. There are fast ones mixed in. If you run dry, use the pistol.",
   '…치직… 거기… 누구 있어요? 이 무전… 들리면 대답해 주세요…':"…kzzt… Is… anyone there? If you can hear this… please answer…",
-  '이 채널에 누구지? 신원을 밝혀라.':"Who's on this channel? Identify yourself.",
-  '한서연… 해림 생명공학연구소 연구원이에요. 해림병원 기록실에 숨어 있어요. 제발… 데리러 와 주세요.':"Han Seo-yeon… I'm a researcher at the Haerim Biotech Institute. I'm hiding in the records room at Haerim Hospital. Please… come get me.",
-  '연구소라고? 박사, 이 감염에 대해 뭔가 알고 있나?':"The institute? Doctor, do you know something about this infection?",
-  '…전부 다요. 만나서 이야기할게요. 이 무전은 누가 엿듣고 있을지 몰라요.':"…Everything. I'll tell you in person. Anyone could be listening on this channel.",
   '학교 뒷문으로 나가면 경찰서 쪽이에요. 거기… 조심하세요.':"Out the school's back gate is the police station. Be… careful there.",
   '학생의 일기장':"A Student's Diary",
-  '11월 18일.\n선생님이 오늘은 수업 대신 창문을 전부 막으라고 했다.\n운동장 너머 연구소 쪽 하늘이 하루 종일 주황색이었다.\n엄마한테 전화가 안 된다.':"November 18.\\nInstead of class, our teacher told us to board up every window.\\nThe sky over the institute, past the playground, was orange all day.\\nI can't get through to Mom.",
+  '11월 18일.\n선생님이 오늘은 수업 대신 창문을 전부 막으라고 했다.\n운동장 너머 연구소 쪽 하늘이 하루 종일 주황색이었다.\n엄마한테 전화가 안 된다.':"November 18.\nInstead of class, our teacher told us to board up every window.\nThe sky over the institute, past the playground, was orange all day.\nI can't get through to Mom.",
   '경찰서 앞':"Police Station",
   '경고! 경찰서 쪽에 총을 든 감염자가 있다. 붉은 조준광이 보이면 바로 옆으로 피해!':"Warning! There are armed infected near the police station. If you see a red laser, sidestep immediately!",
-  '감염돼도 몸이 기억하는 동작은 남아요. 방아쇠를 당기는 것 같은… 라자루스는 원래 그걸 노린 거였어요.':"Even infected, the body keeps its muscle memory. Like pulling a trigger… That's exactly what Lazarus was designed for.",
-  '노렸다고? 무슨 소리야.':"Designed for? What are you talking about?",
-  '라자루스는 죽은 병사를 다시 일으키는 약이었어요. 고통도, 두려움도 없이 명령만 따르는 병사.':"Lazarus was a drug to raise dead soldiers. Soldiers who feel no pain, no fear, and only follow orders.",
   '…미친 짓이군.':"…That's insane.",
   '다음은 병원이에요. 제가 거기 있어요. 그런데… 병원 마당에 그게 있어요.':"The hospital is next. That's where I am. But… that thing is in the courtyard.",
   '경찰 무전 녹취록':"Police Radio Transcript",
-  '03:12 "본부, 연구소 정문에서 폭동 발생. 사람들이 서로 물어뜯고 있다."\n03:15 "총을 맞고도 일어난다. 반복한다, 총을 맞고도—"\n\n(교신 끊김)':"03:12 \"Dispatch, riot at the institute's main gate. People are biting each other.\"\\n03:15 \"They get back up after being shot. Repeat, after being shot—\"\\n\\n(Transmission lost)",
+  '03:12 "본부, 연구소 정문에서 폭동 발생. 사람들이 서로 물어뜯고 있다."\n03:15 "총을 맞고도 일어난다. 반복한다, 총을 맞고도—"\n\n(교신 끊김)':"03:12 \"Dispatch, riot at the institute's main gate. People are biting each other.\"\n03:15 \"They get back up after being shot. Repeat, after being shot—\"\n\n(Transmission lost)",
   '병원 구역':"Hospital District",
   '도살자예요… 라자루스 3호. 원래는 연구소 경비원이었어요. 저걸 쓰러뜨려야 병원을 빠져나갈 수 있어요!':"That's the Butcher… Lazarus Subject 3. He used to be an institute guard. You have to bring him down to get out of the hospital!",
   '돌진할 때 바닥이 빨개지면 옆으로 피해. 벽에 처박히면 잠깐 멈출 거다. 그때 쏴!':"When the ground turns red before it charges, dodge sideways. If it slams into a wall it'll freeze for a moment. That's when you shoot!",
@@ -651,48 +673,34 @@ const I18N = {
   '박사, 합류하면 북쪽 헬기장까지 내가 안내하겠다.':"Doctor, once you're with us I'll guide you to the north helipad.",
   '…다리를 다쳐서 빨리 못 걸어요. 먼저 가세요. 연구 자료를 챙겨서 뒤따라갈게요.':"…My leg is hurt, I can't move fast. Go on ahead. I'll grab the research data and follow you.",
   '라자루스 실험 기록 — 3호':"Lazarus Trial Record — Subject 3",
-  '피험자 3호. 34세 남성, 연구소 경비원.\n투여 6시간 후 심정지. 9시간 후 재활동.\n근력 340% 증가. 통제 불가.\n격리실 벽을 부수고 탈출함.\n\n— 책임연구원 한서연':"Subject 3. Male, 34, institute security guard.\\nCardiac arrest 6 hours after dosing. Reanimated after 9 hours.\\nMuscle strength up 340%. Uncontrollable.\\nBroke through the isolation room wall and escaped.\\n\\n— Lead researcher Han Seo-yeon",
   '주택가':"Residential Block",
   '주택가다. 총 든 놈들이 늘고 있다. 벽 모서리를 끼고 움직여.':"Residential block. There are more armed ones now. Hug the corners.",
   '들려요? 병원을 빠져나왔어요. 당신이 지나간 길을 따라가고 있어요.':"Can you hear me? I'm out of the hospital. I'm following the path you took.",
   '박사, 하나만 묻지. 이 사태… 사고였나?':"Doctor, one question. Was all this… an accident?",
-  '…아니요. 연구소는 실패한 걸 알면서도 실험을 계속했어요. 군에서 돈을 댔으니까요.':"…No. The institute knew it had failed and kept experimenting anyway. The army was paying for it.",
-  '군이라고…?':"The army…?",
   '…알겠다. 일단 살아서 나가자. 따지는 건 그다음이다.':"…Understood. First we get out alive. We can settle accounts after.",
   '국방부 협조 공문':"Ministry of Defense Directive",
-  '라자루스 사업은 국가 안보 최우선 과제로 분류됨.\n사고 발생 시 해림시 전역을 봉쇄하고, 관련 기록과 증인 일체를 "정화"할 것.\n\n※ 본 문서는 열람 후 즉시 파기.':"The Lazarus program is classified as a top national-security priority.\\nIn the event of an incident, seal off all of Haerim and \"cleanse\" every related record and witness.\\n\\n※ Destroy this document immediately after reading.",
+  '라자루스 사업은 국가 안보 최우선 과제로 분류됨.\n사고 발생 시 해림시 전역을 봉쇄하고, 관련 기록과 증인 일체를 "정화"할 것.\n\n※ 본 문서는 열람 후 즉시 파기.':"The Lazarus program is classified as a top national-security priority.\nIn the event of an incident, seal off all of Haerim and \"cleanse\" every related record and witness.\n\n※ Destroy this document immediately after reading.",
   '공단 지대':"Industrial Zone",
-  '공단 지대다. 헬기 연료를 확보하는 중이다. 조금만 더 버텨.':"Industrial zone. We're securing fuel for the chopper. Hold on a little longer.",
   '조심하세요. 여긴 산성을 뱉는 개체가 있어요. 화학 공장 근처에서 변이한 것 같아요.':"Be careful. Some of them here spit acid. They must have mutated near the chemical plant.",
-  '…본부에서 연락이 왔다. 이상하군. 내 구조 요청은 무시하고, "정화 작전" 시각만 확인하고 끊었어.':"…Command just called. Strange. They ignored my rescue request, confirmed the time for \"Operation Cleanse,\" and hung up.",
   '정화 작전…? 그건 공문에 있던… 아니길 바라요.':"Operation Cleanse…? That was in the directive… I hope it's not what I think.",
   '공장 작업자의 메모':"Factory Worker's Note",
-  '배가 부풀어 오른 놈들은 가까이서 쏘지 마.\n멀리서만 쏴. 터지면 옆에 있던 것들까지 다 날아간다.\n김 반장이 그렇게 갔다.':"Don't shoot the bloated ones up close.\\nOnly from far away. When they pop, everything next to them goes too.\\nThat's how Foreman Kim went.",
+  '배가 부풀어 오른 놈들은 가까이서 쏘지 마.\n멀리서만 쏴. 터지면 옆에 있던 것들까지 다 날아간다.\n김 반장이 그렇게 갔다.':"Don't shoot the bloated ones up close.\nOnly from far away. When they pop, everything next to them goes too.\nThat's how Foreman Kim went.",
   '고가도로 아래':"Under the Overpass",
   '고가도로 아래다. 무장한 놈들이 무리를 지어 다닌다.':"Under the overpass. The armed ones move in packs here.",
-  '솔직히 말하지. 새벽 다섯 시, 이 도시는 폭격된다. 정화 작전… 생존자까지 전부 묻어 버리겠다는 거다.':"I'll be straight with you. At 5 a.m., this city gets bombed. Operation Cleanse… they mean to bury everyone, survivors included.",
   '그래서 새벽이 마감이었군요…':"So that's why dawn was the deadline…",
   '윤 중사님, 저 지금 고가도로 위예요. 놈들이… 너무 많아요. 무전기를 끌게요. 소리를 내면 안 돼요.':"Sgt. Yoon, I'm on top of the overpass. There are… too many of them. I'm switching off my radio. I can't make a sound.",
   '…치직…':"…kzzt…",
   '박사! 대답해! …젠장. 넌 계속 가라. 멈추면 안 된다.':"Doctor! Answer me! …Damn it. You keep going. Don't stop.",
   '한서연의 음성 메모':"Han Seo-yeon's Voice Memo",
-  '"혹시 제가 끝까지 못 가면, 이 녹음을 들은 분께 부탁할게요.\n라자루스 0호는 아직 살아 있어요. 연구소가 처음 만든 개체…\n그리고, 제 동생이에요."':"\"If I don't make it, I'm asking whoever hears this.\\nLazarus Subject 0 is still alive. The very first one the institute made…\\nAnd he's my little brother.\"",
   '군 검문소':"Army Checkpoint",
-  '마지막 검문소 직전이다. 여기 있던 군인들도… 전부 당했다.':"You're right before the last checkpoint. The soldiers stationed here… they all got turned.",
   '…치직… 들리세요…? 저예요.':"…kzzt… Can you hear me…? It's me.",
-  '살았어요. 지하도를 타고 헬기장 쪽으로 먼저 왔어요. 그런데… 그 애가 여기 있어요. 헬기장 한가운데에.':"I made it. I took the underpass and got to the helipad first. But… he's here. Right in the middle of the helipad.",
-  '0호는 다른 개체들을 부를 수 있어요. 그 애가 울부짖으면 주변 것들이 몰려와요.':"Subject 0 can call the others. When he howls, everything nearby comes running.",
-  '박사, 그게 동생이라면… 각오는 됐나?':"Doctor, if that's your brother… are you ready for this?",
-  '…그 애는 3년 전에 이미 죽었어요. 저건 연구소가 만든 껍데기예요. 끝내 주세요.':"…He died three years ago. That's just a shell the institute made. End it.",
   '검문소 근무일지':"Checkpoint Duty Log",
-  '23:40 상부 지시 — 격리선에 접근하는 민간인 전원 사격.\n00:15 민간인 아님. 감염자.\n00:50 탄약 부족.\n01:10 박 일병 물림.\n01:30 (기록 없음)':"23:40 Orders from above — fire on all civilians approaching the quarantine line.\\n00:15 Not civilians. Infected.\\n00:50 Low on ammo.\\n01:10 Pvt. Park bitten.\\n01:30 (no entry)",
+  '23:40 상부 지시 — 격리선에 접근하는 민간인 전원 사격.\n00:15 민간인 아님. 감염자.\n00:50 탄약 부족.\n01:10 박 일병 물림.\n01:30 (기록 없음)':"23:40 Orders from above — fire on all civilians approaching the quarantine line.\n00:15 Not civilians. Infected.\n00:50 Low on ammo.\n01:10 Pvt. Park bitten.\n01:30 (no entry)",
   '북쪽 헬기장':"North Helipad",
   '저게… 라자루스 0호예요. 망자의 왕. 저걸 쓰러뜨리지 않으면 헬기가 내려올 수 없어요!':"That's… Lazarus Subject 0. The King of the Dead. Unless you bring him down, the chopper can't land!",
   '헬기는 상공에서 대기 중이다. 새벽까지 30분. 반쯤 쓰러뜨리면 더 사나워질 거다. 끝까지 버텨!':"The chopper is holding overhead. Thirty minutes to dawn. Once you get it to half, it'll get nastier. Hang on to the end!",
   '조금만 더…! 미안해, 수호야. 이제 그만 쉬어.':"Just a little more…! I'm sorry, Su-ho. You can rest now.",
-  '놈이 쓰러졌다! 신호탄 옆으로 와라. 지금 내려간다!':"It's down! Get to the flare. We're coming down now!",
   '라자루스 실험 기록 — 0호':"Lazarus Trial Record — Subject 0",
-  '피험자 0호. 한수호, 19세. 교통사고로 뇌사 판정.\n보호자 동의 없이 투여됨.\n\n담당 연구원: 한서연 (피험자의 누나).\n※ 본 사실은 담당 연구원에게 알리지 말 것.':"Subject 0. Han Su-ho, age 19. Declared brain-dead after a car accident.\\nAdministered without guardian consent.\\n\\nResearcher in charge: Han Seo-yeon (the subject's older sister).\\n※ Do NOT inform the researcher in charge of this fact.",
   '도살자':"The Butcher",
   '역병술사':"The Plaguebringer",
   '망자의 군주':"Lord of the Dead",
@@ -722,20 +730,14 @@ const I18N = {
   '데드 <em style="font-style:normal;color:var(--blood)">해림</em><small>해림 격리구역</small>':"Dead <em style=\"font-style:normal;color:var(--blood)\">Haerim</em><small>Haerim Quarantine Zone</small>",
   '11월, 해안 도시 해림. 북쪽 생명공학연구소에서 경보가 울린 지 사흘. 군은 도시 전체를 장벽으로 봉쇄했다.':"November. The coastal city of Haerim. Three days after the alarm sounded at the biotech institute up north, the army walled off the entire city.",
   '골목과 장벽이 뒤엉킨 격리구역은 거대한 미로가 됐다. 그리고 그 안엔, 죽은 자들이 걷는다.':"Tangled alleys and barricades turned the quarantine zone into a vast maze. And inside it, the dead walk.",
-  '무너진 지하 대피소. 당신은 홀로 눈을 떴다. 손에 남은 건 칼 한 자루와 권총, 그리고 돌격소총 하나.':"A collapsed underground shelter. You wake up alone. All you have left: a knife, a pistol, and an assault rifle.",
-  '…들리나? 생존자 신호가 잡혔다. 구조대 윤태호 중사다. 출구마다 초록 신호탄을 올려 두겠다.':"…Can you hear me? I'm picking up a survivor signal. Sgt. Yoon Tae-ho, rescue team. I'll light a green flare at every exit.",
-  '봉쇄선 열 개를 넘어 북쪽 헬기장까지 와라. 새벽이 오면… 이 도시엔 아무것도 남지 않는다.':"Get past ten blockades to the north helipad. When dawn comes… nothing will be left of this city.",
   '<small>보스 · ':"<small>Boss · ",
   ' — 쓰러뜨리기 전엔 출구가 열리지 않는다.':" — the exit stays locked until it falls.",
   '출구를 거대한 놈이 지키고 있다.':"A huge one is guarding the exit.",
   '저 초록 빛이 출구다.':"That green light is the exit.",
   '⚠ 경고':"⚠ WARNING",
   '총을 든 감염자 — 붉은 조준광이 보이면 옆으로 피하라.':"Armed infected — sidestep when you see the red laser.",
-  '보인다! 신호탄 옆에서 기다려라. 지금 내려간다!':"I see you! Wait by the flare. We're coming down now!",
-  '사다리를 잡자 누군가 당신의 손을 끌어올렸다. 피투성이가 된 한서연 박사가 작은 저장장치를 쥐고 있었다.':"As you grab the ladder, someone pulls you up by the hand. Dr. Han Seo-yeon, covered in blood, is clutching a small data drive.",
   '헬기가 장벽 위로 떠오른다. 동쪽 하늘이 밝아 오고, 멀리서 폭격기의 굉음이 다가온다.':"The chopper rises above the wall. The eastern sky is brightening, and the roar of bombers draws closer.",
   '한서연 박사':"Dr. Han Seo-yeon",
-  '이 안에 전부 있어요. 라자루스도, 정화 작전도. 해림에서 무슨 일이 있었는지… 이제 세상이 알게 될 거예요.':"It's all in here. Lazarus, Operation Cleanse. What happened in Haerim… now the world will know.",
   '첫 피':"First Blood",
   '좀비 1마리 처치':"Kill your first zombie",
   '학살자':"Slaughterer",
@@ -855,7 +857,7 @@ const I18N_HTML = {
   "무한 모드 도전":"Try Endless Mode",
   "발사":"Fire",
   "해림":"Haerim",
-  "사흘 뒤, 한서연 박사가 가져온 자료가 세상에 공개되었다. 라자루스 프로젝트와 정화 작전의 책임자들은 하나둘 법정에 섰다.":"Three days later, the data Dr. Han Seo-yeon carried out was released to the world. One by one, those behind the Lazarus Project and Operation Cleanse stood trial.",
+  "사흘 뒤, 한서연 박사가 가져온 자료가 세상에 공개되었다. 라자루스 프로젝트와 정화 작전의 책임자들은 하나둘 법정에 섰다. 그리고 당신의 피에서, 첫 번째 치료제가 만들어지기 시작했다.":"Three days later, the data Dr. Han Seo-yeon carried out was released to the world. One by one, those behind the Lazarus Project and Operation Cleanse stood trial. And from your blood, work on the first cure began.",
   "성공":"Escaped",
   "소리 끄기":"mute",
   "쉬움":"Easy",
@@ -871,7 +873,7 @@ const I18N_HTML = {
   "오른쪽 화면 드래그: 시점 회전":"Drag on the right side: look around",
   "왼쪽 화면 드래그: 이동":"Drag on the left side: move",
   "우클릭":"Right-click",
-  "윤태호 중사가 당신의 어깨를 두드린다. \"열 개의 봉쇄선을 혼자 뚫은 건 네가 처음이다. …고맙다.\"":"Sgt. Yoon Tae-ho claps you on the shoulder. \"You're the first to break through ten blockades on your own. …Thank you.\"",
+  "윤태호 중사가 당신의 어깨를 두드린다. \"열 개의 봉쇄선을 혼자 뚫다니. …이번엔 약속을 지켰군. 고맙다.\"":"Sgt. Yoon Tae-ho claps you on the shoulder. \"Ten blockades, on your own. …This time I kept my promise. Thank you.\"",
   "이 게임은 가로 화면에서 플레이합니다":"This game is played in landscape",
   "이동":"Move",
   "이동  ·  4단계부터 총 쏘는 좀비 등장 · 붉은 조준광이 보이면 피하세요":"Move  ·  From stage 4: dodge the armed zombies' red laser",
@@ -1923,15 +1925,15 @@ function updateDmgDir(dt){ const sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
 function banner(html, t){ hud.banner.innerHTML = html; hud.banner.classList.add('show'); bannerT = t || 2.4; }
 function toast(text, t){ hud.toast.textContent = text; hud.toast.classList.add('show'); toastT = t || 4; }
 const radioEl = $('radio'); let radioT = 0, radioTimer = 0;
-const WHO = { Y:tr('📻 윤태호 중사'), H:tr('📻 한서연 박사'), S:tr('📻 ??? · 잡음') };
+const WHO = { Y:tr('📻 윤태호 중사'), H:tr('📻 한서연 박사'), S:tr('📻 ??? · 잡음'), B:tr('📻 본부') };
 let rq = [], rqT = 0;
 function radioSeq(lines, delay){ rq = (lines || []).map(l => l.slice()); rqT = delay || 0; }
 function radioMore(lines){ for (const l of lines || []) rq.push(l.slice()); if (!radioT && rqT <= 0) rqT = 0.3; }
 function radioLine(l){ $('radioWho').textContent = WHO[l[0]]; $('radioMsg').textContent = l[1];
-  radioEl.classList.toggle('h', l[0] === 'H'); radioEl.classList.toggle('s', l[0] === 'S');
+  radioEl.classList.toggle('h', l[0] === 'H'); radioEl.classList.toggle('s', l[0] === 'S'); radioEl.classList.toggle('b', l[0] === 'B');
   radioEl.classList.add('show'); radioT = 3 + l[1].length*0.075; sfx.radio(); }
 function radio(msg, delay, t){ clearTimeout(radioTimer); radioEl.classList.remove('show'); radioT = 0;
-  radioTimer = setTimeout(() => { $('radioWho').textContent = WHO.Y; radioEl.classList.remove('h', 's'); $('radioMsg').textContent = msg; radioEl.classList.add('show'); radioT = t || 7; sfx.radio && sfx.radio(); }, (delay || 0)*1000); }
+  radioTimer = setTimeout(() => { $('radioWho').textContent = WHO.Y; radioEl.classList.remove('h', 's', 'b'); $('radioMsg').textContent = msg; radioEl.classList.add('show'); radioT = t || 7; sfx.radio && sfx.radio(); }, (delay || 0)*1000); }
 const hpGhost = $('hpghost'), magFill = $('magfill');
 function setT(el, v){ v = String(v); if (el._t !== v){ el._t = v; el.textContent = v; } }
 function setW(el, v){ v = v.toFixed(1) + '%'; if (el._w !== v){ el._w = v; el.style.width = v; } }
@@ -2019,26 +2021,26 @@ function announce(s){
 const STORY = [
  { n:tr('지하 대피소'),
    cut:['Y',tr('…들리나? 구조대 윤태호 중사다. 신호를 따라와. 첫 번째 출구는 저 초록 신호탄이다.')],
-   in:[['Y',tr('놈들은 소리에 몰려든다. 총알은 아끼고, 멈추지 마.')],['Y',tr('길에 서류 같은 게 떨어져 있으면 챙겨. 이 사태에 대해 아는 게 너무 없다.')]],
+   in:[['Y',tr('놈들은 끝이 없다. 전부 상대하려 들지 말고, 출구만 보고 움직여.')],['Y',tr('길에 서류 같은 게 떨어져 있으면 챙겨. 이 사태에 대해 아는 게 너무 없다.')]],
    mid:[['Y',tr('잘하고 있다. 내 레이더에 잡히는 생존 신호는… 너 하나뿐이다.')]],
    near:[['Y',tr('출구가 가깝다. 신호탄 아래로 뛰어!')]],
    doc:[tr('격리 통지문'),tr('해림시 전역에 1급 격리 명령을 발령한다.\n원인 불명의 감염병 확산에 따라 모든 시민은 실내에 대기하며 군의 안내를 기다릴 것.\n\n— 국방부 재난대응본부')]},
  { n:tr('시장 골목'),
    cut:['Y',tr('시장 골목이다. 출구 쪽에 덩치 큰 놈이 버티고 있다. 정면으로 붙지 말고 거리를 벌려.')],
    in:[['Y',tr('저놈들… 사흘 전까진 이 시장 상인들이었겠지.')]],
-   mid:[['Y',tr('하나 묻자. 그 대피소엔 어떻게 혼자 남았지? …아니, 됐다. 지금은 살아남는 게 먼저다.')]],
+   mid:[['Y',tr('하나 묻자. 그 대피소엔 수십 명이 있었을 텐데… 어떻게 너 혼자 남았지? …아니, 됐다. 지금은 살아남는 게 먼저다.')]],
    near:[['Y',tr('거의 다 왔다. 덩치를 조심해!')]],
-   doc:[tr('찢어진 전단지'),tr('"해림 생명공학연구소 — 라자루스 프로젝트 임상 참가자 모집.\n사례비 300만 원, 숙식 제공."\n\n전단 뒷면에 볼펜으로 휘갈긴 글씨가 있다.\n"가지 마. 들어간 사람 중에 돌아온 사람이 없어."')]},
+   doc:[tr('찢어진 전단지'),tr('"해림 생명공학연구소 — 라자루스 프로젝트 2차 임상 참가자 모집.\n사례비 300만 원, 숙식 제공."\n\n전단 뒷면에 볼펜으로 휘갈긴 글씨가 있다.\n"가지 마. 1차에 들어간 사람 중에 돌아온 사람이 없어."')]},
  { n:tr('폐교'),
    cut:['Y',tr('폐교 구역이다. 빠른 놈들이 섞여 있다. 탄약이 떨어지면 권총을 써.')],
-   in:[['S',tr('…치직… 거기… 누구 있어요? 이 무전… 들리면 대답해 주세요…')],['Y',tr('이 채널에 누구지? 신원을 밝혀라.')],['H',tr('한서연… 해림 생명공학연구소 연구원이에요. 해림병원 기록실에 숨어 있어요. 제발… 데리러 와 주세요.')]],
-   mid:[['Y',tr('연구소라고? 박사, 이 감염에 대해 뭔가 알고 있나?')],['H',tr('…전부 다요. 만나서 이야기할게요. 이 무전은 누가 엿듣고 있을지 몰라요.')]],
+   in:[['S',tr('…치직… 거기… 누구 있어요? 이 무전… 들리면 대답해 주세요…')],['Y',tr('이 채널에 누구지? 레이더엔 아무도 안 잡혔는데. 신원을 밝혀라.')],['H',tr('한서연… 해림 생명공학연구소 연구원이에요. 해림병원 지하 기록실에 숨어 있어요. 제발… 데리러 와 주세요.')]],
+   mid:[['Y',tr('지하라서 레이더에 안 잡혔던 거군. 연구소라고 했나? 박사, 이 감염에 대해 뭔가 알고 있나?')],['H',tr('…전부 다요. 그런데 이건 군 주파수예요. 누가 엿듣고 있을지 몰라요. 만나서 이야기할게요.')]],
    near:[['H',tr('학교 뒷문으로 나가면 경찰서 쪽이에요. 거기… 조심하세요.')]],
    doc:[tr('학생의 일기장'),tr('11월 18일.\n선생님이 오늘은 수업 대신 창문을 전부 막으라고 했다.\n운동장 너머 연구소 쪽 하늘이 하루 종일 주황색이었다.\n엄마한테 전화가 안 된다.')]},
  { n:tr('경찰서 앞'),
    cut:['Y',tr('경고! 경찰서 쪽에 총을 든 감염자가 있다. 붉은 조준광이 보이면 바로 옆으로 피해!')],
-   in:[['H',tr('감염돼도 몸이 기억하는 동작은 남아요. 방아쇠를 당기는 것 같은… 라자루스는 원래 그걸 노린 거였어요.')],['Y',tr('노렸다고? 무슨 소리야.')]],
-   mid:[['H',tr('라자루스는 죽은 병사를 다시 일으키는 약이었어요. 고통도, 두려움도 없이 명령만 따르는 병사.')],['Y',tr('…미친 짓이군.')]],
+   in:[['H',tr('경찰서 쪽 감염자들은 총을 쏴요. 감염돼도 몸에 밴 동작은 남거든요.')],['Y',tr('박사, 엿듣는 놈이 있으면 들으라지. 지금 말해. 라자루스가 대체 뭐지?')]],
+   mid:[['H',tr('처음엔… 죽은 사람을 되살리려고 만든 약이었어요. 그런데 군이 돈을 대면서 목표가 바뀌었죠. 고통도 두려움도 모르는, 죽지 않는 병사로.')],['Y',tr('…미친 짓이군.')]],
    near:[['H',tr('다음은 병원이에요. 제가 거기 있어요. 그런데… 병원 마당에 그게 있어요.')]],
    doc:[tr('경찰 무전 녹취록'),tr('03:12 "본부, 연구소 정문에서 폭동 발생. 사람들이 서로 물어뜯고 있다."\n03:15 "총을 맞고도 일어난다. 반복한다, 총을 맞고도—"\n\n(교신 끊김)')]},
  { n:tr('병원 구역'),
@@ -2046,37 +2048,37 @@ const STORY = [
    in:[['Y',tr('돌진할 때 바닥이 빨개지면 옆으로 피해. 벽에 처박히면 잠깐 멈출 거다. 그때 쏴!')]],
    mid:[['H',tr('화났어요! 땅을 내려찍으면 충격파가 퍼져요… 기둥 뒤로 숨어요!')]],
    after:[['H',tr('해냈어요…! 지금 기록실 문을 열게요. 출구 쪽으로 와 주세요.')]],
-   doc:[tr('라자루스 실험 기록 — 3호'),tr('피험자 3호. 34세 남성, 연구소 경비원.\n투여 6시간 후 심정지. 9시간 후 재활동.\n근력 340% 증가. 통제 불가.\n격리실 벽을 부수고 탈출함.\n\n— 책임연구원 한서연')]},
+   doc:[tr('라자루스 실험 기록 — 3호'),tr('1차 임상 피험자 3호. 34세 남성, 연구소 경비원.\n투여 6시간 후 심정지. 9시간 후 재활동.\n근력 340% 증가. 통제 불가.\n격리실 벽을 부수고 탈출함.\n\n— 책임연구원 한서연')]},
  { n:tr('주택가'),
    cut:['Y',tr('주택가다. 총 든 놈들이 늘고 있다. 벽 모서리를 끼고 움직여.')],
    in:[['H',tr('들려요? 병원을 빠져나왔어요. 당신이 지나간 길을 따라가고 있어요.')],['Y',tr('박사, 하나만 묻지. 이 사태… 사고였나?')]],
-   mid:[['H',tr('…아니요. 연구소는 실패한 걸 알면서도 실험을 계속했어요. 군에서 돈을 댔으니까요.')],['Y',tr('군이라고…?')]],
+   mid:[['H',tr('사고였어요. 그런데 막을 수 있었어요. 3호가 격리실을 부수고 나갔을 때, 연구소는 신고 대신 문을 잠그고 기록부터 태웠어요.')],['Y',tr('…군 돈으로 한 실험이 들통날까 봐서였겠지.')]],
    near:[['Y',tr('…알겠다. 일단 살아서 나가자. 따지는 건 그다음이다.')]],
    doc:[tr('국방부 협조 공문'),tr('라자루스 사업은 국가 안보 최우선 과제로 분류됨.\n사고 발생 시 해림시 전역을 봉쇄하고, 관련 기록과 증인 일체를 "정화"할 것.\n\n※ 본 문서는 열람 후 즉시 파기.')]},
  { n:tr('공단 지대'),
-   cut:['Y',tr('공단 지대다. 헬기 연료를 확보하는 중이다. 조금만 더 버텨.')],
+   cut:['Y',tr('공단 지대다. 산성을 뱉는 놈들이 있다. 멈추지 마라. 가!')],
    in:[['H',tr('조심하세요. 여긴 산성을 뱉는 개체가 있어요. 화학 공장 근처에서 변이한 것 같아요.')]],
-   mid:[['Y',tr('…본부에서 연락이 왔다. 이상하군. 내 구조 요청은 무시하고, "정화 작전" 시각만 확인하고 끊었어.')]],
+   mid:[['Y',tr('…방금 본부에서 연락이 왔다. 이상하군. 내 구조 요청엔 대답도 없이, "정화 작전" 시각만 확인하고 끊었어.')]],
    near:[['H',tr('정화 작전…? 그건 공문에 있던… 아니길 바라요.')]],
    doc:[tr('공장 작업자의 메모'),tr('배가 부풀어 오른 놈들은 가까이서 쏘지 마.\n멀리서만 쏴. 터지면 옆에 있던 것들까지 다 날아간다.\n김 반장이 그렇게 갔다.')]},
  { n:tr('고가도로 아래'),
    cut:['Y',tr('고가도로 아래다. 무장한 놈들이 무리를 지어 다닌다.')],
-   in:[['Y',tr('솔직히 말하지. 새벽 다섯 시, 이 도시는 폭격된다. 정화 작전… 생존자까지 전부 묻어 버리겠다는 거다.')],['H',tr('그래서 새벽이 마감이었군요…')]],
+   in:[['Y',tr('확인했다. 새벽 다섯 시, 이 도시는 폭격된다. "정화"는 소독이 아니었어. 생존자까지 전부 묻어 버리겠다는 거다.')],['H',tr('그래서 새벽이 마감이었군요…')]],
    mid:[['H',tr('윤 중사님, 저 지금 고가도로 위예요. 놈들이… 너무 많아요. 무전기를 끌게요. 소리를 내면 안 돼요.')],['S',tr('…치직…')]],
    near:[['Y',tr('박사! 대답해! …젠장. 넌 계속 가라. 멈추면 안 된다.')]],
-   doc:[tr('한서연의 음성 메모'),tr('"혹시 제가 끝까지 못 가면, 이 녹음을 들은 분께 부탁할게요.\n라자루스 0호는 아직 살아 있어요. 연구소가 처음 만든 개체…\n그리고, 제 동생이에요."')]},
+   doc:[tr('한서연의 음성 메모'),tr('"혹시 제가 끝까지 못 가면, 이 녹음을 들은 분께 부탁할게요.\n기록실에서 알았어요. 라자루스 0호는 폐기되지 않았어요.\n연구소가 처음 만든 개체… 제 동생 수호예요.\n그 애를… 이제 쉬게 해 주세요."')]},
  { n:tr('군 검문소'),
-   cut:['Y',tr('마지막 검문소 직전이다. 여기 있던 군인들도… 전부 당했다.')],
-   in:[['S',tr('…치직… 들리세요…? 저예요.')],['H',tr('살았어요. 지하도를 타고 헬기장 쪽으로 먼저 왔어요. 그런데… 그 애가 여기 있어요. 헬기장 한가운데에.')]],
-   mid:[['H',tr('0호는 다른 개체들을 부를 수 있어요. 그 애가 울부짖으면 주변 것들이 몰려와요.')],['Y',tr('박사, 그게 동생이라면… 각오는 됐나?')]],
-   near:[['H',tr('…그 애는 3년 전에 이미 죽었어요. 저건 연구소가 만든 껍데기예요. 끝내 주세요.')]],
+   cut:['Y',tr('마지막 검문소다. 사흘 전까지 여길 지키던 건… 내 분대였다.')],
+   in:[['S',tr('…치직… 들리세요…? 저예요.')],['H',tr('살았어요. 고가도로 끝에서 지하도를 찾아서 헬기장 쪽으로 먼저 왔어요. 그런데… 수호가 여기 있어요. 헬기장 한가운데에.')]],
+   mid:[['B',tr('…치직… 윤태호 중사, 즉시 귀환하라. 생존자 회수는 승인되지 않았다. 반복한다—')],['Y',tr('…잡음이 심해서 안 들린다, 본부. 사흘 전, 데리러 오겠다던 약속을 못 지켰다. 이번엔 지킨다.')]],
+   near:[['H',tr('0호가 울부짖으면 주변 것들이 몰려와요. …그 애는 3년 전에 이미 죽었어요. 저건 연구소가 만든 껍데기예요. 끝내 주세요.')]],
    doc:[tr('검문소 근무일지'),tr('23:40 상부 지시 — 격리선에 접근하는 민간인 전원 사격.\n00:15 민간인 아님. 감염자.\n00:50 탄약 부족.\n01:10 박 일병 물림.\n01:30 (기록 없음)')]},
  { n:tr('북쪽 헬기장'),
    cut:['H',tr('저게… 라자루스 0호예요. 망자의 왕. 저걸 쓰러뜨리지 않으면 헬기가 내려올 수 없어요!')],
    in:[['Y',tr('헬기는 상공에서 대기 중이다. 새벽까지 30분. 반쯤 쓰러뜨리면 더 사나워질 거다. 끝까지 버텨!')]],
    mid:[['H',tr('조금만 더…! 미안해, 수호야. 이제 그만 쉬어.')]],
-   after:[['Y',tr('놈이 쓰러졌다! 신호탄 옆으로 와라. 지금 내려간다!')]],
-   doc:[tr('라자루스 실험 기록 — 0호'),tr('피험자 0호. 한수호, 19세. 교통사고로 뇌사 판정.\n보호자 동의 없이 투여됨.\n\n담당 연구원: 한서연 (피험자의 누나).\n※ 본 사실은 담당 연구원에게 알리지 말 것.')]}
+   after:[['Y',tr('놈이 쓰러졌다! 박사부터 태우겠다. 넌 신호탄 옆으로 와라!')]],
+   doc:[tr('라자루스 실험 기록 — 0호'),tr('피험자 0호. 한수호, 19세. 교통사고로 뇌사 판정.\n보호자인 누나 한서연(당시 연구원)의 요청으로 첫 투여.\n투여 41시간 후 재활동. 의식 없음. 극도의 공격성.\n\n한서연 연구원은 즉시 폐기를 요청함.\n※ 국방부 지시로 비밀 보존. 본인에게는 "폐기 완료"로 보고할 것.')]}
 ];
 /* ---------- 보스 (5단계마다) ---------- */
 const BOSS_NAMES = [tr('도살자'), tr('역병술사'), tr('망자의 군주')];
@@ -2700,10 +2702,10 @@ function openingCut(){
     { d:4.8, fog:0.02, txt:tr('골목과 장벽이 뒤엉킨 격리구역은 거대한 미로가 됐다. 그리고 그 안엔, 죽은 자들이 걷는다.'),
       cam:k => { const zx = z0 ? z0.g.position.x : c, zz = z0 ? z0.g.position.z : c;
         return [zx + mix(5, 3, k), mix(6.5, 4.6, k), zz + mix(5, 2.6, k), zx, 1.1, zz]; } },
-    { d:4.2, fog:0.02, free:true, txt:tr('무너진 지하 대피소. 당신은 홀로 눈을 떴다. 손에 남은 건 칼 한 자루와 권총, 그리고 돌격소총 하나.'),
+    { d:6.0, fog:0.02, free:true, txt:tr('무너진 지하 대피소. 당신은 홀로 눈을 떴다. 기억은 흐릿하고, 손목엔 낯선 병원 팔찌가 채워져 있다. 곁에 남은 건 칼과 권총, 돌격소총 하나.'),
       cam:k => [P.x + 0.6, mix(1.2, 2.2, k), P.z + 0.6, P.x - Math.sin(P.yaw)*3, mix(0.4, 1.4, k), P.z - Math.cos(P.yaw)*3] },
-    goalShot(4.8, '', tr('…들리나? 생존자 신호가 잡혔다. 구조대 윤태호 중사다. 출구마다 초록 신호탄을 올려 두겠다.'), WHO.Y, 2.2),
-    descendShot(5, tr('봉쇄선 열 개를 넘어 북쪽 헬기장까지 와라. 새벽이 오면… 이 도시엔 아무것도 남지 않는다.'), WHO.Y)
+    goalShot(5.6, '', tr('…들리나? 생존자 신호가 잡혔다. 구조대 윤태호 중사다. 출구마다 초록 신호탄이 보일 거다. 군이 남겨 둔 대피로 표시다.'), WHO.Y, 2.2),
+    descendShot(6.4, tr('장벽의 대공포 때문에 헬기는 도시 안으로 못 들어간다. 봉쇄선 열 개를 넘어 북쪽 헬기장까지 와라. 새벽이 지나면… 아무도 데리러 오지 않는다.'), WHO.Y)
   ];
   sfx.thunder && sfx.thunder();
   cut(shots, () => toPlay(1));
@@ -2769,17 +2771,17 @@ function endingCut(){
   const gx = L.goal.x, gz = L.goal.z, sx = gx + 46, sz = gz + 30, yaw0 = Math.atan2(gx - sx, gz - sz);
   const lift = { x:gx, z:gz };
   const shots = [
-    { d:5.0, who:WHO.Y, txt:tr('보인다! 신호탄 옆에서 기다려라. 지금 내려간다!'),
+    { d:5.0, who:WHO.Y, txt:tr('박사는 태웠다! 이제 너다. 신호탄 옆에서 기다려라, 지금 내려간다!'),
       cam:k => [P.x, EYE, P.z, mix(sx, gx, Math.min(1, k*1.15)), mix(26, 8, k), mix(sz, gz, Math.min(1, k*1.15))],
       tick:(dt, k) => heliAt(mix(sx, gx, k), mix(26, 7.5, k), mix(sz, gz, k), yaw0, dt) },
-    { d:5.4, txt:tr('사다리를 잡자 누군가 당신의 손을 끌어올렸다. 피투성이가 된 한서연 박사가 작은 저장장치를 쥐고 있었다.'),
+    { d:6.4, txt:tr('사다리를 잡자 누군가 당신의 손을 붙잡아 끌어올렸다. 먼저 헬기에 오른 한서연 박사였다. 다른 손엔 작은 저장장치가 쥐여 있었다.'),
       cam:k => [mix(P.x, gx - 0.6, k), mix(EYE, 6.3, k), mix(P.z, gz - 0.4, k), gx + Math.sin(yaw0)*1.2, mix(7.6, 6.6, k), gz + Math.cos(yaw0)*1.2],
       tick:dt => heliAt(gx, 7.5, gz, yaw0, dt) },
     { d:6.0, fog:0.009, free:true, txt:tr('헬기가 장벽 위로 떠오른다. 동쪽 하늘이 밝아 오고, 멀리서 폭격기의 굉음이 다가온다.'),
       cam:k => { const hx = mix(gx, gx - 30, k*k), hz = mix(gz, gz - 22, k*k), hy = mix(7.5, 34, k);
         return [hx + 2.5, hy - 1.2, hz + 2.5, hx + mix(6, 14, k), 0, hz + mix(6, 14, k)]; },
       tick:(dt, k) => heliAt(mix(gx, gx - 30, k*k), mix(7.5, 34, k), mix(gz, gz - 22, k*k), yaw0 + k*0.6, dt) },
-    { d:5.6, fog:0.008, free:true, who:tr('한서연 박사'), txt:tr('이 안에 전부 있어요. 라자루스도, 정화 작전도. 해림에서 무슨 일이 있었는지… 이제 세상이 알게 될 거예요.'),
+    { d:6.2, fog:0.008, free:true, who:tr('한서연 박사'), txt:tr('이 안에 전부 있어요. 라자루스도, 정화 작전도. 그리고 당신이 살아 있으니까… 치료제도 만들 수 있어요.'),
       cam:k => { const c = L.n*CS/2; return [gx - 30 + Math.sin(k)*6, mix(40, 52, k), gz - 22, c, 0, c]; },
       tick:(dt, k) => heliAt(gx - 30 - k*18, 36 + k*6, gz - 22 - k*12, yaw0 + 0.6, dt) }
   ];
@@ -2903,18 +2905,21 @@ function doctorCut(then){
   pillar.visible = ring.visible = false;   // 출구 빛기둥 위에 서 있으므로 잠깐 숨김
   const side = a + Math.PI/2, mx = (px + ex)/2, mz = (pz + ez)/2;
   const shots = [
-    { d:5.2, who:tr('한서연 박사'), txt:tr('…진짜 사람이네요. 무전기 너머로만 듣다가 이렇게 보니까… 이상한 기분이에요.'), free:true,
+    { d:5.4, who:tr('한서연 박사'), txt:tr('…진짜 사람이네요. 잠깐, 그 팔… 물린 자국이잖아요. 그런데 어떻게 아직 멀쩡하죠?'), free:true,
       cam:k => [px, EYE, pz, mix(sx, ex, k), 1.45, mix(sz, ez, k)],
       tick:(dt, k) => { npcPlace(H, mix(sx, ex, Math.min(1, k*1.05)), mix(sz, ez, Math.min(1, k*1.05))); npcPose(H, dt, k < 0.95, [px, pz]); } },
-    { d:5.4, who:tr('한서연 박사'), txt:tr('한서연이에요. 받으세요, 제가 가진 마지막 구급상자예요. 전 이걸로 버틸 만큼 버텼어요.'),
-      go:() => { H.hold = true; H.item.visible = true; },
+    { d:6.0, who:tr('한서연 박사'), txt:tr('그 팔찌… 2차 임상 참가자 번호예요. 당신, 제가 만든 백신 후보를 맞았어요. 그래서 변하지 않은 거예요.'),
       cam:k => [ex + Math.sin(a + Math.PI)*mix(1.6, 1.25, k) + Math.sin(side)*0.45, 1.62, ez + Math.cos(a + Math.PI)*mix(1.6, 1.25, k) + Math.cos(side)*0.45, ex, 1.5, ez],
       tick:dt => npcPose(H, dt, false, [px, pz]) },
-    { d:5.6, who:tr('한서연 박사'), txt:tr('다리를 다쳐서 같이는 못 가요. 먼저 가세요. 연구 자료를 챙겨서… 당신이 지나간 길로 따라갈게요.'),
+    { d:6.0, who:tr('한서연 박사'), txt:tr('기억이 안 나도 괜찮아요. 대피소에서 혼자 살아남은 것도 그 덕분이에요. 받으세요, 제 마지막 구급상자예요.'),
+      go:() => { H.hold = true; H.item.visible = true; },
+      cam:k => [ex + Math.sin(a + Math.PI)*mix(1.45, 1.2, k) - Math.sin(side)*0.5, 1.58, ez + Math.cos(a + Math.PI)*mix(1.45, 1.2, k) - Math.cos(side)*0.5, ex, 1.42, ez],
+      tick:dt => npcPose(H, dt, false, [px, pz]) },
+    { d:6.0, who:tr('한서연 박사'), txt:tr('당신 피가 치료제의 열쇠예요. 꼭 살아서 나가요. 전 다리를 다쳐서… 당신이 지나간 길로 따라갈게요.'),
       go:() => { H.hold = false; H.item.visible = false; if (!gave){ gave = true; P.hp = 100; sfx.pickup(); } },
       cam:k => [px - Math.sin(a)*0.9 + Math.sin(side)*0.7, mix(1.85, 1.7, k), pz - Math.cos(a)*0.9 + Math.cos(side)*0.7, ex, 1.3, ez],
-      tick:dt => { npcPose(H, dt, false, [L.goal.x, L.goal.z]); } },
-    { d:4.4, who:WHO.Y, txt:tr('박사, 무리하지 마라. 헬기장에서 보자. …생존자, 체력은 회복됐나? 출발해.'), free:true,
+      tick:(dt, k) => { npcPose(H, dt, false, k < 0.6 ? [px, pz] : [L.goal.x, L.goal.z]); } },
+    { d:5.4, who:WHO.Y, txt:tr('…그래서 혼자 남았던 거군. 박사, 무리하지 마라. 헬기장에서 보자. 생존자, 출발해.'), free:true,
       cam:k => [px, EYE, pz, ex, mix(1.45, 1.35, k), ez],
       tick:dt => npcPose(H, dt, false, [px, pz]) }
   ];
@@ -2937,20 +2942,20 @@ function sergeantCut(s){
     { d:4.6, who:tr('윤태호 중사'), txt:tr('드디어 얼굴을 보는군. 무전기 목소리만 듣다가… 생각보다 멀쩡하네.'), free:true,
       cam:k => [px, EYE, pz, mix(yx, ex, k), mix(2.2, 1.55, k), mix(yz, ez, k)],
       tick:(dt, k) => { npcPlace(Y, mix(yx, ex, Math.min(1, k*1.1)), mix(yz, ez, Math.min(1, k*1.1))); npcPose(Y, dt, k < 0.9, [px, pz]); heliAt(hx, 11, hz, a, dt); } },
-    { d:5.6, who:tr('윤태호 중사'), txt:tr('윤태호 중사다. 연료는 확보했다. 이거 받아, 탄약이다. 남은 걸 전부 털어 왔다.'),
+    { d:5.6, who:tr('윤태호 중사'), txt:tr('윤태호 중사다. 연료가 바닥나서 공단 굴뚝 사이로 낮게 숨어 들어왔다. 이거 받아, 남은 탄약 전부다.'),
       go:() => give(),
       cam:k => [ex + Math.sin(a + Math.PI)*mix(1.7, 1.35, k) - Math.sin(side)*0.5, 1.7, ez + Math.cos(a + Math.PI)*mix(1.7, 1.35, k) - Math.cos(side)*0.5, ex, 1.55, ez],
       tick:dt => { npcPose(Y, dt, false, [px, pz]); heliAt(hx, 11, hz, a, dt); } },
-    { d:5.4, who:tr('윤태호 중사'), txt:tr('본부가 수상하다. 내 구조 요청엔 대답이 없는데, 새벽 시각만 계속 묻는다. …뭔가 숨기고 있어.'),
+    { d:6.4, who:tr('윤태호 중사'), txt:tr('같이 가자는 말은 하지 마. 사람을 매달고 장벽 높이로 뜨는 순간 대공포에 걸린다. 사각지대는 북쪽 헬기장 위뿐이야.'),
       cam:k => [px - Math.sin(a)*0.9 - Math.sin(side)*0.7, 1.75, pz - Math.cos(a)*0.9 - Math.cos(side)*0.7, ex, mix(1.35, 1.6, k), ez],
       tick:(dt, k) => { npcPose(Y, dt, false, Y.model ? [px, pz] : [hx, hz]); Y.head.rotation.x = -0.5*k; heliAt(mix(hx, ex, k), mix(11, 8.5, k), mix(hz, ez, k), a, dt); } },
-    { d:4.4, txt:tr('난 하늘에서 길을 봐 주겠다. 출구까지 살아서 와라. 이번엔 약속이다.'), free:true, fog:0.016,
+    { d:4.4, txt:tr('헬기장에서 기다리겠다. 출구까지 살아서 와라. 이번엔… 꼭 데리러 간다.'), free:true, fog:0.016,
       cam:k => [px, EYE, pz, ex, mix(3, 9, k), ez],
       tick:(dt, k) => { const y = Math.min(7, k*9); npcPlace(Y, ex, ez); Y.g.position.y = y; npcPose(Y, dt, true); Y.armL.rotation.x = Y.armR.rotation.x = -2.6;
         heliAt(ex, 8.5 + k*k*6, ez, a, dt); Y.g.visible = y < 6.8; } }
   ];
   shots[shots.length - 1].done = () => { npcHide(); heliHide(); give(); };
-  shots.push(descendShot(4.2, tr('공단 지대다. 산성을 뱉는 놈들이 있다. 위에서 보고 있겠다. 가라!'), WHO.Y));
+  shots.push(descendShot(4.2, tr('공단 지대다. 산성을 뱉는 놈들이 있다. 멈추지 마라. 가!'), WHO.Y));
   return shots;
 }
 /* ---------- 업적 ---------- */
