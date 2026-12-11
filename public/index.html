@@ -1226,9 +1226,12 @@ function bfs(sx, sz){
   return d;
 }
 function buildLevel(stage, arena){
-  const k = arena ? 6 : Math.min(4 + stage, 9), n = 2*k + 1;
+  const k = arena === 'tut' ? 4 : arena ? 6 : Math.min(4 + stage, 9), n = 2*k + 1;
   const grid = new Uint8Array(n*n).fill(1); L.n = n; L.grid = grid; L.arena = !!arena;
-  if (arena){
+  if (arena === 'tut'){
+    // 튜토리얼 방: 사방 벽 4개만 있는 빈 방
+    for (let z=1; z<n-1; z++) for (let x=1; x<n-1; x++) grid[z*n+x] = 0;
+  } else if (arena){
     // 보스 경기장: 벽으로 둘러싸인 넓은 광장 + 엄폐용 기둥 4개
     for (let z=1; z<n-1; z++) for (let x=1; x<n-1; x++) grid[z*n+x] = 0;
     for (const c of [[4,4],[n-5,4],[4,n-5],[n-5,n-5]]) grid[c[1]*n + c[0]] = 1;
@@ -1962,7 +1965,7 @@ const hpGhost = $('hpghost'), magFill = $('magfill');
 function setT(el, v){ v = String(v); if (el._t !== v){ el._t = v; el.textContent = v; } }
 function setW(el, v){ v = v.toFixed(1) + '%'; if (el._w !== v){ el._w = v; el.style.width = v; } }
 function refreshHud(){
-  setT(hud.wave, G.mode === 'story' ? G.stage + '/' + FINAL : G.stage);
+  setT(hud.wave, G.tutRoom ? '—' : G.mode === 'story' ? G.stage + '/' + FINAL : G.stage);
   if (hud.score._n !== G.score){ hud.score._n = G.score; hud.score.textContent = G.score.toLocaleString(); }
   setT(hud.left, G.kills);
   const hp = Math.max(0, P.hp); setW(hud.hpfill, hp); setT(hud.hpnum, Math.ceil(hp)); setW(hpGhost, hp);
@@ -2588,7 +2591,7 @@ function reset(){
   Object.assign(P, { x:0, z:0, yaw:0, pitch:0, hp:100, noHitT:0, regHp:100, w:2, reloading:0, fireCd:0, recoil:0, bob:0, shake:0, switchT:0, swing:0, ads:0, swx:0, swy:0, gap:7, stepN:0, speedT:0, spf:0 });
   for (const w of WEAPONS) if (!w.melee){ w.cur = w.mag; w.res = w.res0; }
   showWeapon(P.w); aiming = false; fresh = false;
-  G.seen = {}; G.metH = G.metY = false; G.pvx = G.pvz = 0; G.lpx = undefined; G.tut = false; G.tutAsked = false;
+  G.seen = {}; G.metH = G.metY = false; G.pvx = G.pvz = 0; G.lpx = undefined; G.tut = false; G.tutAsked = false; G.tutRoom = false;
   if (typeof TUT !== 'undefined'){ TUT.on = false; TUT.done = 0; tutEl.classList.remove('show'); }
   Object.assign(G, { stage:0, score:0, kills:0, spawnT:3, stageTime:0, totalTime:0, time:0, groanT:3 });
   for (const b of bullets){ b.life = 0; b.m.visible = false; }
@@ -2612,8 +2615,33 @@ function play(){ G.state = 'playing'; show(null); $('hud').classList.add('on'); 
 function start(mode, again){ if (!Z.ready) return; initAudio(); if (touchMode) goFullscreen();
   G.mode = mode || G.mode; tryLock();
   reset();
-  if (G.mode === 'story'){ clearCp(); G.state = 'cutscene'; startStage(1, true); if (!again) openingCut(); else stageCut(1); return; }
-  startStage(1); play(); hint(); }
+  const go = () => {
+    if (G.mode === 'story'){ clearCp(); G.state = 'cutscene'; startStage(1, true); if (!again) openingCut(); else stageCut(1); return; }
+    startStage(1); play(); hint(); };
+  if (!tutSeen){ tutRoom(() => { reset(); go(); }); return; }
+  go(); }
+/* 튜토리얼 방: 미로 대신 벽 4개뿐인 방에서 조작법을 배운 뒤 1단계로 */
+function tutRoom(after){
+  for (const e of enemies) removeEnemy(e); enemies.length = 0;
+  for (const p of pickups) scene.remove(p.g); pickups.length = 0;
+  G.stage = 0; G.tutRoom = true; G.tutAfter = after;
+  buildLevel(0, 'tut'); for (const m of decals) m.visible = false;
+  P.x = 1.5*CS; P.z = 1.5*CS; P.pitch = 0;
+  P.yaw = Math.atan2(-(L.goal.x - P.x), -(L.goal.z - P.z));
+  updateField(); G.goalD0 = Math.hypot(L.goal.x - P.x, L.goal.z - P.z); rq = [];
+  bossFxClear(); G.boss = null; G.lockMsg = 0; G.used = {}; G.hurt = false; G.hp0 = P.hp;
+  G.spawnT = 999; G.stageTime = 0;
+  for (const b of bullets){ b.life = 0; b.m.visible = false; }
+  play(); tutStart();
+}
+function tutRoomLeave(){
+  if (!G.tutRoom) return;
+  G.tutRoom = false; TUT.on = false; G.tut = false; tutSeen = true; try { localStorage.setItem('deadnight_tut', '1'); } catch(e){}
+  tutEl.classList.remove('show'); TUT.done = 0; sfx.wave();
+  fadeEl.style.transition = 'none'; fadeEl.style.opacity = '1'; void fadeEl.offsetWidth;
+  fadeEl.style.transition = 'opacity .7s'; fadeEl.style.opacity = '0';
+  const a = G.tutAfter; G.tutAfter = null; if (a) a();
+}
 function hint(){ if (touchMode && tutSeen) toast(tr('왼쪽 드래그 이동 · 오른쪽 드래그 시점 · 버튼으로 발사'), 5); }
 function toMenu(){
   G.state = 'menu'; firing = false; aiming = false;
@@ -3143,7 +3171,6 @@ function tutEnd(finished){
 function tutUpdate(dt){
   if (TUT.done > 0){ TUT.done -= dt; if (TUT.done <= 0) tutEl.classList.remove('show'); }
   if (!TUT.on){
-    if (!tutSeen && G.stage === 1 && G.stageTime > 3.4 && !G.tutAsked){ G.tutAsked = true; tutStart(); }
     return; }
   const S = tutSteps(), s = S[TUT.i]; if (!s) return;
   G.spawnT = 999;
@@ -3154,7 +3181,7 @@ function tutUpdate(dt){
     case 2: TUT.v = (!TUT.z || TUT.z.dead) ? 1 : 0; break;
     case 3: TUT.v = P.w !== TUT.w0 ? 1 : 0; break;
     case 4: TUT.v = TUT.r ? 1 : 0; break;
-    case 5: TUT.v += dt; break;
+    case 5: if (G.tutRoom){ TUT.v = Math.min(0.97, 1 - Math.hypot(P.x - L.goal.x, P.z - L.goal.z)/Math.max(1, G.goalD0)) * s.need; break; } TUT.v += dt; break;
   }
   $('tutBar').style.width = Math.min(100, TUT.v/s.need*100).toFixed(0) + '%';
   if (TUT.v >= s.need){ TUT.wait = s.timed ? 0.01 : 0.55; tutEl.classList.add('done'); }
@@ -3328,7 +3355,7 @@ document.addEventListener('keydown', e => {
   if (ST.open){ if (e.code === 'Escape' && !ST.lock) closeSettings(); return; }
   if (achOpen){ if (e.code === 'Escape') closeAch(); return; }
   if (archOpen){ if (e.code === 'Escape') closeArch(); return; }
-  if (TUT.on && G.state === 'playing' && e.code === 'Enter'){ tutEnd(false); return; }
+  if (TUT.on && G.state === 'playing' && e.code === 'Enter'){ if (G.tutRoom) tutRoomLeave(); else tutEnd(false); return; }
   if (G.state === 'doc'){ if (['Enter','Space','KeyE','Escape'].includes(e.code)){ e.preventDefault && e.preventDefault(); closeDoc(); } return; }
   keys[e.code] = true;
   if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
@@ -3487,11 +3514,13 @@ function update(dt){
   if (updateBossFx(dt)) return;
   let alive = 0; for (const e of enemies) if (!e.dead) alive++;
   G.spawnT -= dt;
+  if (G.tutRoom) G.spawnT = 999;
   if (G.spawnT <= 0){
     if (alive < Math.round(Math.min(COARSE ? 26 : 38, G.stage <= 6 ? [5,8,12,17,23,29][G.stage-1] : 9 + G.stage*4) * D.cnt * (G.boss ? 0.4 : 1))){ const c = pickCell(6, 11) || pickCell(4, 999); if (c) spawnAt(randType(G.stage), c); }
     G.spawnT = Math.max(0.7, G.stage <= 4 ? 4.6 - G.stage*0.6 : 3.0 - G.stage*0.3) * D.int * (0.7 + Math.random()*0.6);
   }
-  if (Math.hypot(P.x - L.goal.x, P.z - L.goal.z) < 1.7){ if (G.boss){ if (!G.lockMsg){ G.lockMsg = 3; toast(tr('보스를 쓰러뜨려야 출구가 열립니다'), 2.5); } } else { clearStage(); return; } }
+  if (G.tutRoom){ if (Math.hypot(P.x - L.goal.x, P.z - L.goal.z) < 1.7){ tutRoomLeave(); return; } }
+  else if (Math.hypot(P.x - L.goal.x, P.z - L.goal.z) < 1.7){ if (G.boss){ if (!G.lockMsg){ G.lockMsg = 3; toast(tr('보스를 쓰러뜨려야 출구가 열립니다'), 2.5); } } else { clearStage(); return; } }
   if (G.lockMsg > 0) G.lockMsg -= dt;
   ring.rotation.z += dt*1.5; ring.position.y = 0.3 + Math.sin(G.time*2)*0.15;
   pillarM.opacity = 0.3 + Math.sin(G.time*3)*0.1;
