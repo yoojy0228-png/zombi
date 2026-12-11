@@ -321,6 +321,13 @@
     #cine .txt { font-size:14px; } #cine .cap { bottom:calc(11vh + 6px); }
   }
 </style>
+<style>html.nl body{visibility:hidden}</style>
+<script>(function(){ var DL='ko', L = DL, A = ['ko','en','ja','zh','es','pt','ru'];
+  try { var s = localStorage.getItem('deadnight_lang'); if (A.indexOf(s) >= 0) L = s; } catch(e){}
+  try { var q = new URLSearchParams(location.search).get('lang'); if (A.indexOf(q) >= 0) L = q; } catch(e){}
+  /* 한국어가 아니면 번역이 적용될 때까지 화면을 숨겨 한국어 원문이 잠깐 보이는 것을 막는다 */
+  if (L !== 'ko'){ document.documentElement.className += ' nl'; setTimeout(function(){ document.documentElement.className = document.documentElement.className.replace(/\bnl\b/, ''); }, 15000); }
+})();</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -927,13 +934,14 @@ function trH(k){ return LX && HAS(LX.h, k) ? LX.h[k] : I18N_HTML[k]; }
 (function applyLang(){
   try {
     document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
-    if (!EN) return;
+    if (!EN){ document.documentElement.classList.remove('nl'); return; }
     const t = trH(document.title.trim()); if (t) document.title = t;
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
     for (const n of nodes){ const v = n.nodeValue, k = v.trim(); if (!k || !trH(k)) continue; n.nodeValue = v.replace(k, trH(k)); }
     for (const el of document.querySelectorAll('[aria-label]')){ const k = el.getAttribute('aria-label'); if (trH(k)) el.setAttribute('aria-label', trH(k)); }
   } catch(e){}
+  document.documentElement.classList.remove('nl');
 })();
 
 (function(){
