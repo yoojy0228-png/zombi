@@ -1948,11 +1948,10 @@ const hud = { wave:$('wave'), score:$('score'), left:$('left'), hpfill:$('hpfill
   reload:$('reload'), banner:$('banner'), toast:$('toast'), cross:$('cross'), hit:$('hit'), vig:$('vig'), low:$('low') };
 let vig = 0, hitT = 0, bannerT = 0, toastT = 0, hitStop = 0;
 function hitFx(kind, head){ // kind: 'hit' | 'kill'
-  const c = hud.cross; c.classList.remove('hc', 'hh', 'hk'); void c.offsetWidth;
-  c.classList.add(kind === 'kill' ? 'hk' : head ? 'hh' : 'hc');
+  const c = hud.cross, cl = kind === 'kill' ? 'hk' : head ? 'hh' : 'hc';
+  if (!c.classList.contains(cl)){ c.classList.remove('hc', 'hh', 'hk'); c.classList.add(cl); }
   P.gap += kind === 'kill' ? 10 : head ? 6 : 3.5;
-  if (kind === 'kill'){ hitStop = Math.max(hitStop, head ? 0.085 : 0.055); P.shake = Math.max(P.shake, 0.035); }
-  else if (head) hitStop = Math.max(hitStop, 0.025);
+  if (kind === 'kill'){ hitStop = Math.max(hitStop, head ? 0.03 : 0.02); P.shake = Math.max(P.shake, 0.03); }
 }
 const ddEls = Array.from(document.querySelectorAll('.dd')), ddLife = [0,0,0,0], ddPos = [null,null,null,null]; let ddIdx = 0;
 function dmgDir(x, z){ const sx = x - P.x, sz = z - P.z; P.roll = (sx*Math.cos(P.yaw) - sz*Math.sin(P.yaw) > 0 ? -1 : 1) * 0.05; const i = ddIdx; ddIdx = (ddIdx+1) % 4; ddLife[i] = 1; ddPos[i] = { x, z }; }
@@ -3772,7 +3771,7 @@ let last = performance.now(), menuA = 0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last)/1000); last = now;
-  let gdt = dt; if (hitStop > 0){ hitStop -= dt; gdt = dt*0.06; }
+  let gdt = dt; if (hitStop > 0){ hitStop -= dt; gdt = dt*0.25; }
   if (G.state === 'playing') update(gdt);
   else if (G.state === 'cutscene') updateCine(dt);
   else if (G.state === 'menu'){ menuA += dt*0.1; const c = L.n*CS/2;
