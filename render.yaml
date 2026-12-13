@@ -4,3 +4,10 @@ services:
     name: dead-night
     buildCommand: echo "static site - no build step"
     staticPublishPath: public
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'self'
