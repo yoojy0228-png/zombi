@@ -481,6 +481,9 @@ body.inspect #rotate{display:none!important}
   }
 </style>
 <style>html.nl body{visibility:hidden}</style>
+<script>(function(){ var n=0; function sh(m){ if(n++>2) return; var d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;max-width:90vw;background:#300c;color:#fbb;font:12px monospace;padding:6px 9px;border-radius:4px;white-space:pre-wrap;pointer-events:none'; d.textContent='오류: '+m; (document.body||document.documentElement).appendChild(d); setTimeout(function(){d.remove()},20000); }
+  window.addEventListener('error',function(e){ sh((e.message||'')+' @'+(e.lineno||'')+':'+(e.colno||'')); });
+  window.addEventListener('unhandledrejection',function(e){ sh(String(e.reason&&e.reason.message||e.reason)); }); })();</script>
 <script>(function(){ var DL='ko', L = DL, A = ['ko','en','ja','zh','es','pt','ru'];
   try { var s = localStorage.getItem('deadnight_lang'); if (A.indexOf(s) >= 0) L = s; } catch(e){}
   try { var q = new URLSearchParams(location.search).get('lang'); if (A.indexOf(q) >= 0) L = q; } catch(e){}
@@ -7458,6 +7461,11 @@ function tutRoom(after){
   for (const e of enemies) removeEnemy(e); enemies.length = 0;
   for (const p of pickups) scene.remove(p.g); pickups.length = 0;
   G.stage = 0; G.tutRoom = true; G.tutAfter = after;
+  /* 이전 화면(컷신·페이드·헬기)의 흔적을 모두 지우고 시작: 남아 있으면 안개만 짙어 비만 보이는 화면이 된다 */
+  cine.end = null; cine.shots = []; cineEl.classList.remove('on', 'in'); cineTtl.classList.remove('show');
+  scene.fog.density = FOG_D; camera.fov = 72; camera.updateProjectionMatrix(); heliHide();
+  fadeEl.style.transition = 'none'; fadeEl.style.opacity = '0';
+  hud.banner.classList.remove('show'); bannerT = 0; radioEl.classList.remove('show'); radioT = 0;
   buildLevel(0, 'tut'); for (const m of decals) m.visible = false;
   P.x = 1.5*CS; P.z = 1.5*CS; P.pitch = 0;
   P.yaw = Math.atan2(-(L.goal.x - P.x), -(L.goal.z - P.z));
