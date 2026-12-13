@@ -502,6 +502,16 @@ body.inspect #hud{display:none!important}
 </style>
 </head>
 <body>
+<script>(function(){
+  var m = /Android|iPhone|iPod|Mobile|Windows Phone/i.test(navigator.userAgent) || (window.matchMedia && matchMedia('(pointer:coarse)').matches && matchMedia('(hover:none)').matches);
+  if (!m) return;
+  var ko = /^ko/i.test(navigator.language || '');
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0a0a0c;color:#e9e4d4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui,sans-serif';
+  d.innerHTML = '<div style="font-size:44px;margin-bottom:14px">🖥️</div><div style="font-size:22px;font-weight:700;color:#ff5a72;margin-bottom:12px">' + (ko ? '컴퓨터 전용 게임입니다' : 'PC Only Game') + '</div><div style="font-size:15px;line-height:1.6;opacity:.8">' + (ko ? '데드 해림은 키보드와 마우스로 즐기는 게임이에요.<br>컴퓨터에서 접속해 주세요.' : 'Dead Haerim is played with a keyboard and mouse.<br>Please open this page on a computer.') + '</div>';
+  document.addEventListener('DOMContentLoaded', function(){ document.body.appendChild(d); });
+  if (document.body) document.body.appendChild(d);
+})();</script>
 <canvas id="game"></canvas>
 <div id="fx"></div><div id="grain"></div><div id="scope"><i></i><b></b></div>
 
