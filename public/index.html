@@ -505,7 +505,7 @@ body.inspect #hud{display:none!important}
 <script>(function(){
   // 허용되지 않은 다른 사이트의 iframe 안에서는 실행하지 않음
   try { if (window.top === window.self) return; } catch(e){}
-  var OK = /(^|\.)(zombi-vkjq\.onrender\.com|itch\.io|itch\.zone|saaskr\.com)$/i;
+  var OK = /(^|\.)(zombi-vkjq\.onrender\.com|itch\.io|itch\.zone)$/i;
   var hosts = [];
   try { var ao = location.ancestorOrigins; for (var i = 0; ao && i < ao.length; i++) hosts.push(new URL(ao[i]).hostname); } catch(e){}
   if (!hosts.length) { try { if (document.referrer) hosts.push(new URL(document.referrer).hostname); } catch(e){} }
