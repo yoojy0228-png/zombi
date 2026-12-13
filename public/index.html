@@ -6397,7 +6397,9 @@ async function loadCast(){
   $('startBtn').textContent=tr('불러오는 중…');
   $('startBtn').disabled=$('castBtn').disabled=true;
   const mobile=COARSE?'infected_lite':'infected';
-  await Promise.all([mobile,'sergeant','doctor','overlord'].map(loadRig));
+  await Promise.all([...new Set([mobile,'infected_lite','sergeant','doctor','overlord'])].map(loadRig));
+  /* 용량 절약: 감염자·망자의 왕은 같은 뼈대의 동작 데이터를 infected_lite에서 가져온다 */
+  for(const id of ['infected','overlord']) if(cast[id] && !Object.keys(cast[id].clips).length && cast.infected_lite) cast[id].clips=cast.infected_lite.clips;
   if(!cast[mobile])await loadRig(COARSE?'infected':'infected_lite');
   const common=cast[mobile]||cast.infected||cast.infected_lite;
   if(common){Z.scene=common.scene;Z.rig=common;}
