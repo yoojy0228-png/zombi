@@ -8093,7 +8093,7 @@ function setSens(v){ SENS = Math.max(0.2, Math.min(3, Math.round(v*100)/100)); s
   $('sensInfo').innerHTML = (touchMode ? tr('손가락을 화면에서 <b>100px</b> 밀면') : tr('마우스를 <b>100px</b> 움직이면')) + tr(' 시점이 약 <b>') + deg.toFixed(1) + tr('°</b> 돌아갑니다.<br>한 바퀴(360°) 돌리려면 약 <b>') + fullPx + 'px</b>' + (touchMode ? '' : tr(' (일반 마우스 기준 대략 ') + cm + (EN ? ' cm)' : 'cm)')) + tr('.<br>조준(우클릭) 중에는 화면이 확대된 만큼 자동으로 더 섬세해집니다.'); }
 function newTarget(){ const a = ST.yaw + (Math.random() < 0.5 ? -1 : 1)*(0.35 + Math.random()*1.4), el = (Math.random() - 0.35)*0.42; return { a, el, r:0.055 + Math.random()*0.03, born:performance.now() }; }
 function openSettings(from){ initAudio(); ST.from = from; ST.open = true; show('settings'); $('sensLbl').textContent = touchMode ? tr('터치 시점 감도') : tr('마우스 감도');
-  setSens(SENS); ST.yaw = 0; ST.pitch = 0; ST.hits = 0; ST.shots = 0; ST.t0 = 0; ST.tg = [newTarget(), newTarget(), newTarget()]; ST.hitFx = [];
+  $('tutReset').textContent = tutResetTxt; setSens(SENS); ST.yaw = 0; ST.pitch = 0; ST.hits = 0; ST.shots = 0; ST.t0 = 0; ST.tg = [newTarget(), newTarget(), newTarget()]; ST.hitFx = [];
   $('sensHint').textContent = touchMode ? tr('창 안에서 드래그해 시점을 돌리고, 톡 쳐서 쏘세요') : tr('창을 클릭하면 테스트 시작 (Esc로 종료) · 빨간 표적을 맞혀 보세요');
   $('sensScore').textContent = ''; ST.last = performance.now(); cancelAnimationFrame(ST.raf); ST.raf = requestAnimationFrame(stLoop); }
 function closeSettings(){ ST.open = false; cancelAnimationFrame(ST.raf); if (document.pointerLockElement === stc) document.exitPointerLock(); show(ST.from); }
@@ -8134,7 +8134,7 @@ function stLoop(now){
     g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x, p.y + (d % 45 ? 5 : 10)); g.stroke(); if (d % 45 === 0) g.fillText(d + '°', p.x, p.y + 22); }
   // 표적
   for (const t of ST.tg){ const p = stProj(t.a, t.el, f); if (!p) continue; p.r = f*Math.tan(t.r);
-    const age = Math.min(1, (now - t.born)/250);
+    const age = Math.max(0, Math.min(1, (now - t.born)/250));
     g.fillStyle = 'rgba(200,16,46,' + (0.85*age) + ')'; g.beginPath(); g.arc(p.x, p.y, p.r*age, 0, Math.PI*2); g.fill();
     g.strokeStyle = 'rgba(255,220,220,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, p.r*0.45*age, 0, Math.PI*2); g.stroke(); g.lineWidth = 1; }
   // 화면 밖 표적 방향 화살표
@@ -8167,7 +8167,13 @@ document.addEventListener('pointerlockerror', () => { if (ST.open) ST.lockFail =
 sensR.addEventListener('input', () => setSens(parseFloat(sensR.value)));
 for (const b of document.querySelectorAll('.set-presets button')) b.addEventListener('click', () => setSens(parseFloat(b.dataset.v)));
 $('setClose').addEventListener('click', closeSettings);
-$('tutReset').addEventListener('click', () => { tutSeen = false; try { localStorage.removeItem('deadnight_tut'); } catch(e){} toast(tr('다음 게임을 시작하면 튜토리얼이 나옵니다'), 3); });
+const tutResetTxt = $('tutReset').textContent;
+/* 튜토리얼 다시 보기: 메인 메뉴에서는 바로 튜토리얼 방을 열고 끝나면 메뉴로 돌아온다(진행 기록은 그대로).
+   게임 중(일시정지)에는 진행을 지우지 않도록 다음 게임에서 나오게만 표시한다 */
+$('tutReset').addEventListener('click', () => {
+  tutSeen = false; try { localStorage.removeItem('deadnight_tut'); } catch(e){}
+  if (ST.from === 'menu' && Z.ready){ closeSettings(); initAudio(); if (touchMode) goFullscreen(); tryLock(); reset(); tutRoom(() => toMenu()); return; }
+  $('tutReset').textContent = '✓ ' + tr('다음 게임을 시작하면 튜토리얼이 나옵니다'); });
 for (const b of document.querySelectorAll('#langSel button')){
   b.classList.toggle('on', b.dataset.l === LANG);
   b.addEventListener('click', () => { if (b.dataset.l === LANG) return; try { localStorage.setItem('deadnight_lang', b.dataset.l); } catch(e){} location.reload(); }); }
