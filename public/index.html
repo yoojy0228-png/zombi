@@ -503,6 +503,25 @@ body.inspect #hud{display:none!important}
 </head>
 <body>
 <script>(function(){
+  // 허용되지 않은 다른 사이트의 iframe 안에서는 실행하지 않음
+  try { if (window.top === window.self) return; } catch(e){}
+  var OK = /(^|\.)(zombi-vkjq\.onrender\.com|itch\.io|itch\.zone|saaskr\.com)$/i;
+  var hosts = [];
+  try { var ao = location.ancestorOrigins; for (var i = 0; ao && i < ao.length; i++) hosts.push(new URL(ao[i]).hostname); } catch(e){}
+  if (!hosts.length) { try { if (document.referrer) hosts.push(new URL(document.referrer).hostname); } catch(e){} }
+  if (!hosts.length) return;   // 부모를 알 수 없으면 막지 않음
+  for (var j = 0; j < hosts.length; j++) if (!OK.test(hosts[j])) { block(); return; }
+  function block(){
+    try { window.stop(); } catch(e){}
+    var ko = /^ko/i.test(navigator.language || '');
+    var u = 'https://zombi-vkjq.onrender.com/';
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0a0a0c;color:#e9e4d4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui,sans-serif';
+    d.innerHTML = '<div style="font-size:22px;font-weight:700;color:#ff5a72;margin-bottom:12px">' + (ko ? '데드 해림' : 'Dead Haerim') + '</div><div style="font-size:15px;line-height:1.6;opacity:.8;margin-bottom:18px">' + (ko ? '다른 사이트 안에서는 실행할 수 없어요.<br>아래 버튼으로 원래 페이지에서 플레이해 주세요.' : 'This game cannot run inside another site.<br>Please play it on the original page.') + '</div><a href="' + u + '" target="_blank" rel="noopener" style="background:#c8102e;color:#fff;padding:10px 22px;border-radius:4px;text-decoration:none;font-weight:700">' + (ko ? '원래 페이지에서 플레이' : 'Play on the original page') + '</a>';
+    document.body.appendChild(d);
+  }
+})();</script>
+<script>(function(){
   var m = /Android|iPhone|iPod|Mobile|Windows Phone/i.test(navigator.userAgent) || (window.matchMedia && matchMedia('(pointer:coarse)').matches && matchMedia('(hover:none)').matches);
   if (!m) return;
   var ko = /^ko/i.test(navigator.language || '');
