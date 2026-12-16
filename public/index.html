@@ -256,9 +256,11 @@ body.inspect #rotate{display:none!important}
   #buff .row b { font-weight:600; }
   #buffbar { height:4px; margin-top:6px; background:rgba(255,255,255,.08); border-radius:2px; overflow:hidden; }
   #buffbar i { display:block; height:100%; width:100%; background:linear-gradient(90deg,#2fb8ff,#8be9ff); box-shadow:0 0 8px rgba(77,225,255,.8); }
-  #toast { position:absolute; left:50%; bottom:142px; transform:translateX(-50%); font-size:13px;
+  #toast, #cpStatus { position:absolute; left:50%; bottom:142px; transform:translateX(-50%); font-size:13px;
     background:rgba(8,12,16,.7); padding:8px 14px; border-radius:4px; opacity:0; transition:opacity .4s; white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis; }
-  #toast.show { opacity:1; }
+  #toast.show, #cpStatus.show { opacity:1; }
+  #cpStatus { bottom:184px; color:#bfffd2; }
+  #cpStatus.failed { color:#ffaaa0; }
   #cine { position:fixed; inset:0; z-index:40; display:none; cursor:pointer; -webkit-user-select:none; user-select:none; }
   #cine.on { display:block; }
   #cine .bar { position:absolute; left:0; right:0; height:0; background:#000; transition:height .6s ease; }
@@ -556,6 +558,7 @@ body.inspect #hud{display:none!important}
   <div id="wbar"></div>
   <div id="banner" class="display"></div>
   <div id="toast"></div>
+  <div id="cpStatus" role="status"></div>
   <div id="tut" class="panel"><div class="st" id="tutSt"></div><div class="tx" id="tutTx"></div><div class="sb" id="tutSb"></div><div class="bar"><i id="tutBar"></i></div><div class="sk" id="tutSk"></div></div>
   <div id="radio" class="panel"><div class="who" id="radioWho">📻 무전 · 윤 중사</div><div class="msg" id="radioMsg"></div></div>
   <div id="tc">
@@ -7486,6 +7489,8 @@ function damage(e, head, point, base, boomSrc){
 
 /* ---------- 게임 흐름 ---------- */
 function reset(){
+  cpStatusT = 0;
+  $('cpStatus').classList.remove('show');
   for (const e of enemies) removeEnemy(e); enemies.length = 0;
   for (const p of pickups) scene.remove(p.g); pickups.length = 0;
   for (const q of parts){ q.life = 0; q.m.visible = false; }
@@ -7515,7 +7520,10 @@ function tryLock(){
   }, 500);
 }
 function play(){ G.state = 'playing'; show(null); $('hud').classList.add('on'); tryLock(); }
-function start(mode, again){ if (!Z.ready) return; initAudio(); if (touchMode) goFullscreen();
+function start(mode, again){
+  if (!Z.ready) return;
+  if ((mode || G.mode) === 'story' && getCp() && !window.confirm(cpMessages.restart)) return;
+  initAudio(); if (touchMode) goFullscreen();
   G.mode = mode || G.mode; tryLock();
   reset();
   const go = () => {
@@ -8254,11 +8262,31 @@ function tutUpdate(dt){
 }
 
 /* ---------- 체크포인트 (스토리 매 단계) ---------- */
+let cpStatusT = 0;
+const cpMessages = {
+  ko: { restart:'처음부터 시작하면 현재 난이도의 체크포인트가 삭제됩니다. 계속할까요?', failed:'체크포인트 저장 실패 · 브라우저 저장 공간과 권한을 확인하세요.' },
+  en: { restart:'Starting over deletes your checkpoint for this difficulty. Continue?', failed:'Checkpoint save failed. Check browser storage and permissions.' },
+  ja: { restart:'最初から始めると、この難易度のチェックポイントが削除されます。続けますか？', failed:'保存に失敗しました。ブラウザの空き容量と権限を確認してください。' },
+  zh: { restart:'重新开始将删除当前难度的检查点。继续吗？', failed:'检查点保存失败。请检查浏览器存储空间和权限。' },
+  es: { restart:'Empezar de nuevo borrará el punto de control de esta dificultad. ¿Continuar?', failed:'No se pudo guardar. Revisa el almacenamiento y los permisos del navegador.' },
+  pt: { restart:'Recomeçar apagará o ponto de controle desta dificuldade. Continuar?', failed:'Falha ao salvar. Verifique o armazenamento e as permissões do navegador.' },
+  ru: { restart:'Начать заново и удалить контрольную точку для этой сложности?', failed:'Ошибка сохранения. Проверьте место и разрешения в браузере.' }
+}[LANG];
 const cpKey = () => 'deadnight_cp' + (diff === 'normal' ? '' : '_' + diff);
-function getCp(){ try { const v = JSON.parse(localStorage.getItem(cpKey()) || 'null'); return v && v.s >= 2 ? v : null; } catch(e){ return null; } }
+function getCp(){ try { const v = JSON.parse(localStorage.getItem(cpKey()) || 'null'); return v && Number.isInteger(v.s) && v.s >= 2 && v.s <= FINAL ? v : null; } catch(e){ return null; } }
 function saveCp(st){ const r = WEAPONS.find(w => w.id === 'rifle');
-  try { localStorage.setItem(cpKey(), JSON.stringify({ s:st, score:G.score, kills:G.kills, time:G.totalTime, rres:r.res, rcur:r.cur })); } catch(e){}
-  toast(tr('✔ 체크포인트 저장 · ') + st + tr('단계'), 2.2); refreshCont(); }
+  try { localStorage.setItem(cpKey(), JSON.stringify({ s:st, score:G.score, kills:G.kills, time:G.totalTime, rres:r.res, rcur:r.cur })); }
+  catch(e){ showCpStatus(cpMessages.failed, true); return; }
+  showCpStatus(tr('✔ 체크포인트 저장 · ') + st + tr('단계'), false);
+  refreshCont();
+}
+function showCpStatus(message, failed){
+  const el = $('cpStatus');
+  el.textContent = message;
+  el.classList.toggle('failed', failed);
+  el.classList.add('show');
+  cpStatusT = failed ? 6 : 2.5;
+}
 function clearCp(){ try { localStorage.removeItem(cpKey()); } catch(e){} refreshCont(); }
 function refreshCont(){ const cp = getCp(), b = $('contBtn'); b.style.display = cp ? '' : 'none'; if (cp) b.textContent = tr('이어하기 · ') + cp.s + tr('단계'); }
 function fromCp(){ const cp = getCp(); if (!cp || !Z.ready) return;
@@ -8435,7 +8463,11 @@ document.addEventListener('wheel', e => { if (G.state !== 'playing') return; con
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('keydown', e => {
   if(preview.open){if(e.code==='Escape')closeCast();return;}
-  if(e.code==='Enter' && e.target===$('castBtn'))return;
+  // 메뉴 버튼의 기본 키보드 동작과 게임 단축키가 동시에 실행되지 않게 한다.
+  if ((e.key === 'Enter' || e.code === 'Space') && e.target.closest?.('button, input, select, textarea, a[href]')){
+    if (e.repeat) e.preventDefault();
+    return;
+  }
   if (ST.open){ if (e.code === 'Escape' && !ST.lock) closeSettings(); return; }
   if (achOpen){ if (e.code === 'Escape') closeAch(); return; }
   if (archOpen){ if (e.code === 'Escape') closeArch(); return; }
@@ -8732,6 +8764,7 @@ function update(dt){
   // HUD
   if (hitT > 0){ hitT -= dt; if (hitT <= 0){ hud.hit.classList.remove('show'); hud.cross.classList.remove('hc', 'hh', 'hk'); } }
   if (bannerT > 0){ bannerT -= dt; if (bannerT <= 0) hud.banner.classList.remove('show'); }
+  if (cpStatusT > 0 && (cpStatusT -= dt) <= 0) $('cpStatus').classList.remove('show');
   if (toastT > 0){ toastT -= dt; if (toastT <= 0) hud.toast.classList.remove('show'); }
   if (radioT > 0){ radioT -= dt; if (radioT <= 0){ radioT = 0; radioEl.classList.remove('show'); } }
   if (rq.length && radioT <= 0 && !G.tut){ rqT -= dt; if (rqT <= 0){ radioLine(rq.shift()); rqT = 0.45; } }
