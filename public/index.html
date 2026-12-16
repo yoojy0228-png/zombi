@@ -250,7 +250,7 @@ body.inspect #rotate{display:none!important}
     color:var(--bone); text-shadow:0 0 24px rgba(200,16,46,.8), 0 3px 0 #000; opacity:0; transition:opacity .5s; }
   #banner.show { opacity:1; }
   #banner small { display:block; font-size:.3em; letter-spacing:.3em; color:var(--toxic); margin-top:6px; font-family:system-ui,sans-serif; }
-  #buff { position:absolute; left:16px; bottom:118px; min-width:240px; padding:8px 14px; display:none; border-color:rgba(77,225,255,.45); }
+  #buff { position:absolute; left:16px; bottom:98px; min-width:240px; padding:8px 14px; display:none; border-color:rgba(77,225,255,.45); }
   #buff.on { display:block; }
   #buff .row { display:flex; justify-content:space-between; font-size:13px; letter-spacing:.12em; color:#8be9ff; }
   #buff .row b { font-weight:600; }
@@ -553,7 +553,6 @@ body.inspect #hud{display:none!important}
   <div id="stat" class="panel">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.7 1.2 5.4 3.2 1.7-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>
     <div class="lbl">체력 <b id="hpnum">100</b></div>
-    <div id="battery" style="grid-column:1/-1;font-size:12px;letter-spacing:.05em;order:3"></div>
     <div id="hpbar"><div id="hpghost"></div><div id="hpfill"></div></div>
   </div>
   <div id="buff" class="panel"><div class="row"><span>⚡ 스피드업</span><b id="bufft">10초</b></div><div id="buffbar"><i></i></div></div>
@@ -5796,10 +5795,6 @@ moonLight.shadow.camera.top = 34; moonLight.shadow.camera.bottom = -34;
 moonLight.shadow.camera.near = 1; moonLight.shadow.camera.far = 130;
 moonLight.shadow.bias = -0.0012; moonLight.shadow.normalBias = 0.04;
 scene.add(moonLight); scene.add(moonLight.target);
-const flash = new THREE.SpotLight(0xfff1cf, 2.0, 48, 0.5, 0.7, 1.3);
-flash.position.set(0.2, -0.1, 0); camera.add(flash);
-const flashTarget = new THREE.Object3D(); flashTarget.position.set(0, 0, -6);
-camera.add(flashTarget); flash.target = flashTarget;
 // 떠다니는 먼지
 const DUST_N = 260, dustPos = new Float32Array(DUST_N*3), dustVel = new Float32Array(DUST_N*3);
 for (let i=0;i<DUST_N*3;i++){ dustPos[i] = Math.random()*16; dustVel[i] = (Math.random()-.5)*0.25; }
@@ -5971,7 +5966,6 @@ scene.add(beacon);
 // 가로등
 const lampPoleM = new THREE.MeshStandardMaterial({ color:0x1d2126, roughness:0.55, metalness:0.6 });
 const lampBulbM = new THREE.MeshBasicMaterial({ color:0xffe2b0 });
-const lampOffM = new THREE.MeshBasicMaterial({ color:0x3a3228 });
 const glowTex = new THREE.CanvasTexture(mkCanvas(128, (g, S) => {
   const gr = g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2); gr.addColorStop(0,'rgba(255,236,200,1)'); gr.addColorStop(0.15,'rgba(255,200,130,.55)');
   gr.addColorStop(0.45,'rgba(255,160,80,.12)'); gr.addColorStop(1,'rgba(255,140,60,0)'); g.fillStyle = gr; g.fillRect(0,0,S,S); }));
@@ -5982,7 +5976,7 @@ let lampGroup = null, lampT = 0;
 L.lamps = []; L.posts = [];
 function buildLamps(stage){
   if (lampGroup){
-    for(const lamp of L.lamps)lamp.glow.material.dispose();
+    for(const fixture of lampGroup.children) if(fixture.isSprite)fixture.material.dispose();
     scene.remove(lampGroup);
   }
   lampT=0;
@@ -5994,12 +5988,12 @@ function buildLamps(stage){
     if (L.grid[z*n+x] || (x === 1 && z === 1) || (x === L.goal.cx && z === L.goal.cz)) continue;
     const walls = DIRS.filter(a => solid(x+a[0], z+a[1])); if (walls.length) cells.push({ x, z, walls });
   }
-  const want = world.indoor ? 22 : Math.min(4 + stage, 11);
+  if (world.indoor) cells.push({x:1, z:1});
+  const want = world.indoor ? 24 : Math.min(4 + stage, 11);
   for (let k=0; k<want && cells.length; k++){
-    const c = cells.splice(Math.floor(Math.random()*cells.length), 1)[0];
+    const index = world.indoor && k===0 ? cells.length-1 : Math.floor(Math.random()*cells.length);
+    const c = cells.splice(index, 1)[0];
     if (L.lamps.some(o => Math.abs(o.cx - c.x) + Math.abs(o.cz - c.z) < 3)){ k--; continue; }
-    const a = c.walls[Math.floor(Math.random()*c.walls.length)];
-    const px = (c.x + 0.5)*CS + a[0]*(CS/2 - 0.3), pz = (c.z + 0.5)*CS + a[1]*(CS/2 - 0.3);
     if(world.indoor){
       const x=c.x*CS+2,z=c.z*CS+2,y=world.height-.18;
       const housing=new THREE.Mesh(BOX,lampPoleM);
@@ -6008,35 +6002,31 @@ function buildLamps(stage){
       bulb.position.set(x,y-.085,z);bulb.scale.set(2,.06,.29);lampGroup.add(bulb);
       const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xaaddff,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));
       glow.position.set(x,y-.15,z);glow.scale.set(3,1.5,1);lampGroup.add(glow);
-      L.lamps.push({cx:c.x,cz:c.z,x,z,bulb,glow,broken:k%3===0,on:1,ft:Math.random()*2,seed:k});
+      L.lamps.push({cx:c.x,cz:c.z,x,z});
       continue;
     }
+    const a = c.walls[Math.floor(Math.random()*c.walls.length)];
+    const px = (c.x + 0.5)*CS + a[0]*(CS/2 - 0.3), pz = (c.z + 0.5)*CS + a[1]*(CS/2 - 0.3);
     const pole = new THREE.Mesh(poleG, lampPoleM); pole.position.set(px, 2.2, pz); pole.castShadow = SHADOWS; lampGroup.add(pole);
     const arm = new THREE.Mesh(BOX, lampPoleM); arm.scale.set(0.06, 0.06, 0.9);
     const ang = Math.atan2(-a[0], -a[1]); arm.rotation.y = ang;
     const hx = px - a[0]*0.85, hz = pz - a[1]*0.85;
     arm.position.set((px + hx)/2, 4.35, (pz + hz)/2); lampGroup.add(arm);
     const head = new THREE.Mesh(BOX, lampPoleM); head.scale.set(0.34, 0.12, 0.34); head.position.set(hx, 4.3, hz); lampGroup.add(head);
-    const broken = Math.random() < 0.3;
     const bulb = new THREE.Mesh(SPH, lampBulbM); bulb.scale.set(0.11, 0.06, 0.11); bulb.position.set(hx, 4.2, hz); lampGroup.add(bulb);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, opacity:.9 }));
     glow.scale.setScalar(2.6); glow.position.set(hx, 4.15, hz); lampGroup.add(glow);
-    L.lamps.push({ cx:c.x, cz:c.z, x:hx, z:hz, bulb, glow, broken, on:1, ft:Math.random()*3, seed:Math.random()*10 });
+    L.lamps.push({cx:c.x,cz:c.z,x:hx,z:hz});
     L.posts.push({ x:px, z:pz, r:0.12 });
   }
 }
 function updateLamps(dt){
-  for (const lp of L.lamps){
-    if (lp.broken){ lp.ft -= dt; if (lp.ft <= 0){ lp.on = lp.on > 0.5 ? (Math.random() < 0.5 ? 0 : 0.35) : 1; lp.ft = lp.on > 0.5 ? 0.3 + Math.random()*2.5 : 0.04 + Math.random()*0.18; } }
-    const v = (world.outage>0 ? 0 : lp.on) * (0.92 + Math.sin(G.time*13 + lp.seed)*0.04);
-    lp.glow.material.opacity = 0.9*v; lp.bulb.material = v > 0.3 ? lampBulbM : lampOffM; lp.v = v;
-  }
   lampT -= dt;
   if (lampT <= 0){ lampT = 0.25;
     const near = L.lamps.slice().sort((a, b) => Math.hypot(a.x-P.x, a.z-P.z) - Math.hypot(b.x-P.x, b.z-P.z));
     LAMP_LIGHTS.forEach((l, i) => { const lp = near[i]; l.userData.lp = lp && Math.hypot(lp.x-P.x, lp.z-P.z) < 34 ? lp : null;
       if (l.userData.lp) l.position.set(lp.x, world.indoor ? world.height-.53 : 4, lp.z); }); }
-  for (const l of LAMP_LIGHTS){ const lp = l.userData.lp; l.intensity = lp ? 1.7*lp.v : 0; }
+  for (const l of LAMP_LIGHTS){ const lp = l.userData.lp; l.intensity = lp ? (world.indoor ? 2.25 : 1.55) : 0; }
 }
 function solid(cx, cz){ return cx < 0 || cz < 0 || cx >= L.n || cz >= L.n || L.grid[cz*L.n + cx] === 1; }
 function bfs(sx, sz){
@@ -7004,14 +6994,14 @@ const STORY = [
    near:[['Y',tr('거의 다 왔다. 덩치를 조심해!')]],
    doc:[tr('찢어진 전단지'),tr('"해림 생명공학연구소 — 라자루스 프로젝트 2차 임상 참가자 모집.\n사례비 300만 원, 숙식 제공."\n\n전단 뒷면에 볼펜으로 휘갈긴 글씨가 있다.\n"가지 마. 1차에 들어간 사람 중에 돌아온 사람이 없어."')]},
  { n:EN ? 'Abandoned Hospital · ER' : '폐병원 · 응급 병동',
-   cut:['Y',(EN ? "Hospital emergency ward. The power is failing. Press F to toggle your light." : "병원 응급 병동이다. 전력이 불안정해. F로 손전등을 켜고 끌 수 있다.")],
+   cut:['Y',(EN ? "Hospital emergency ward. Take the corridor to surgery." : "병원 응급 병동이다. 복도를 따라 수술실로 가.")],
    in:[['S',tr('…치직… 거기… 누구 있어요? 이 무전… 들리면 대답해 주세요…')],['Y',tr('이 채널에 누구지? 레이더엔 아무도 안 잡혔는데. 신원을 밝혀라.')],['H',tr('한서연… 해림 생명공학연구소 연구원이에요. 해림병원 지하 기록실에 숨어 있어요. 제발… 데리러 와 주세요.')]],
    mid:[['Y',tr('지하라서 레이더에 안 잡혔던 거군. 연구소라고 했나? 박사, 이 감염에 대해 뭔가 알고 있나?')],['H',tr('…전부 다요. 그런데 이건 군 주파수예요. 누가 엿듣고 있을지 몰라요. 만나서 이야기할게요.')]],
    near:[['H',(EN ? "Take the door to surgery. If you hear a scream, hurry." : "수술실 쪽 문으로 나가세요. 비명이 들리면 서둘러요.")]],
-   doc:[(EN ? "Night Shift Log" : "야간 근무 일지"),(EN ? "03:10  All patients in cardiac arrest.\n03:14  Generator failed.\n03:16  Someone is knocking from inside." : "03:10  응급실 환자 전원 심정지.\n03:14  비상 발전기 정지.\n03:16  누군가 안에서 문을 두드린다.")]},
+   doc:[(EN ? "Night Shift Log" : "야간 근무 일지"),(EN ? "03:10  All patients in cardiac arrest.\n03:14  Security stopped responding.\n03:16  Someone is knocking from inside." : "03:10  응급실 환자 전원 심정지.\n03:14  경비실 연락 두절.\n03:16  누군가 안에서 문을 두드린다.")]},
  { n:EN ? 'Abandoned Hospital · Surgery' : '폐병원 · 수술실',
-   cut:['Y',(EN ? "Surgery. Watch your back when the lights go out." : "수술실이다. 불이 꺼지면 등 뒤를 조심해.")],
-   in:[['H',(EN ? "Something follows you in the dark. Light slows it down." : "어둠 속에서 따라오는 놈이 있어요. 빛을 비추면 움츠러들어요.")],['Y',tr('박사, 엿듣는 놈이 있으면 들으라지. 지금 말해. 라자루스가 대체 뭐지?')]],
+   cut:['Y',(EN ? "Surgery. Keep an eye on the corridors behind you." : "수술실이다. 뒤쪽 복도도 살펴.")],
+   in:[['H',(EN ? "Something follows you through the shadows. It slows down near the lamps." : "어둠 속에서 따라오는 놈이 있어요. 조명 가까이 오면 느려져요.")],['Y',tr('박사, 엿듣는 놈이 있으면 들으라지. 지금 말해. 라자루스가 대체 뭐지?')]],
    mid:[['H',tr('처음엔… 죽은 사람을 되살리려고 만든 약이었어요. 그런데 군이 돈을 대면서 목표가 바뀌었죠. 고통도 두려움도 모르는, 죽지 않는 병사로.')],['Y',tr('…미친 짓이군.')]],
    near:[['H',(EN ? "The basement leads to the platform. I am across the tracks." : "병원 지하에서 승강장으로 내려오세요. 선로 건너편에 제가 있어요.")]],
    doc:[tr('경찰 무전 녹취록'),tr('03:12 "본부, 연구소 정문에서 폭동 발생. 사람들이 서로 물어뜯고 있다."\n03:15 "총을 맞고도 일어난다. 반복한다, 총을 맞고도—"\n\n(교신 끊김)')]},
@@ -7674,7 +7664,6 @@ function shotStart(sh){
     if (sh.who) sfx.radio(); }
   if (sh.ttl){ cineTtl.innerHTML = sh.ttl; cineTtl.classList.add('show'); cine.ttlT = sh.d - 0.4; }
   bossCard(null);
-  flash.intensity = 2.0;
   if (sh.go) sh.go();
 }
 function updateCine(dt){
@@ -8043,8 +8032,6 @@ function poseCast(n,dt,walk,look){
 function npcHide(){ for (const k in npcs) npcs[k].g.visible = false; }
 // 걷기 / 서 있기 자세 (절뚝거림 포함)
 function npcPose(n, dt, walk, look){
-  // 카메라에 달린 손전등이 가까운 인물을 하얗게 날리지 않도록 거리에 맞춰 줄임
-  flash.intensity = Math.min(2.0, 0.2 + camera.position.distanceTo(n.g.position)*0.24);
   n.ph += dt*(walk ? (n.doc ? 5.2 : 7) : 1.6);
   const s = Math.sin(n.ph), w = walk ? 1 : 0;
   if(n.model){poseCast(n,dt,walk,look);return;}
@@ -8530,7 +8517,6 @@ document.addEventListener('keydown', e => {
   if (G.state === 'doc'){ if (['Enter','Space','KeyE','Escape'].includes(e.code)){ e.preventDefault && e.preventDefault(); closeDoc(); } return; }
   keys[e.code] = true;
   if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if (e.code === 'KeyF' && !e.repeat && G.state === 'playing') toggleTorch();
   if (e.code === 'KeyR' && G.state === 'playing') reload();
   if (G.state === 'playing' && /^Digit[1-3]$/.test(e.code)) equip(parseInt(e.code.slice(5), 10) - 1);
   if (e.code === 'KeyM'){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.55; if (G.state === 'playing') toast(muted ? tr('소리 꺼짐') : tr('소리 켜짐'), 1.5); }
@@ -8655,7 +8641,7 @@ function update(dt){
   camera.position.set(P.x + (Math.random()-.5)*P.shake, EYE + Math.abs(Math.sin(P.bob))*0.06*mv + (Math.random()-.5)*P.shake, P.z);
   P.roll = (P.roll || 0) * Math.exp(-dt*9); camera.rotation.set(P.pitch + P.recoil*0.012, P.yaw, P.roll);
   moonLight.position.set(Math.round(P.x) - 26, 42, Math.round(P.z) - 30); moonLight.target.position.set(Math.round(P.x), 0, Math.round(P.z));
-  survival(dt);
+  updateHeartbeat(dt);
   updateDust(dt); updateLamps(dt); updateShells(dt); updateMists(dt); updateDmgDir(dt);
   // 무기 위치
   const rl = P.reloading > 0 ? Math.sin(Math.min(1, (w.reload - P.reloading)/w.reload) * Math.PI) : 0;
@@ -8668,7 +8654,6 @@ function update(dt){
   const sk2 = Math.exp(-dt*9); P.swx *= sk2; P.swy *= sk2; const br = 1 - a*0.8;
   gun.position.x += P.swx*0.45*br; gun.position.y += P.swy*0.35*br + Math.sin(G.time*1.7)*0.0035*br;
   gun.rotation.y += P.swx*1.1*br; gun.rotation.x += P.swy*0.9*br + Math.sin(G.time*1.7 + 1)*0.004*br; gun.rotation.z += P.swx*0.6*br;
-  flashTarget.position.set(free ? aim.x*3.2 : 0, free ? aim.y*2 : 0, -6);
   const stepN = Math.floor(P.bob / Math.PI); if (stepN !== P.stepN){ P.stepN = stepN; if (mv > 0.3) sfx.step(); }
   const gapT = w.melee ? 5 : 5 + w.spread*260 + mv*7 + (sprint ? 10 : 0) + P.recoil*16 - P.ads*4;
   P.gap += (gapT - P.gap) * Math.min(1, dt*14); hud.cross.style.setProperty('--g', P.gap.toFixed(1) + 'px');
@@ -9133,7 +9118,7 @@ const variants = [
   ['crawler',1,3,75,2.65,10,0.93,0xb7cf98,0xcfff50,'크롤러 · 발밑을 조심하세요','Crawler · Watch the floor'],
   ['mimic',2,2,85,3.65,14,1,0xb4968d,0xff8748,'미믹 · 쓰러진 감염자가 일어납니다','Mimic · The dead can rise'],
   ['screamer',3,1,95,2.5,9,1.06,0xf59f82,0xff4900,'스크리머 · 비명을 들은 감염자가 몰려옵니다','Screamer · Its cry attracts the infected'],
-  ['stalker',4,2,90,3.7,15,1.03,0x384157,0xbbaaff,'스토커 · 손전등으로 비추면 느려집니다','Stalker · Slow it with your flashlight'],
+  ['stalker',4,2,90,3.7,15,1.03,0x384157,0xbbaaff,'스토커 · 조명 가까이에서는 느려집니다','Stalker · Slows down near lamps'],
   ['reaper',6,2,105,3.4,17,0.97,0x86b6c5,0x4affff,'리퍼 · 벽과 천장을 살피세요','Reaper · Check walls and ceilings']
 ];
 for (const [id,stage,limit,hp,speed,dmg,scale,tint,eye,ko,en] of variants){
@@ -9284,11 +9269,7 @@ function variantSpeed(e,dt,d,dx,dz){
   }
   if(e.type==='stalker'){
     const facing=(dx*Math.sin(P.yaw)+dz*Math.cos(P.yaw))/d;
-    const vertical=1.15-camera.position.y;
-    const alignment=(facing*d*Math.cos(P.pitch)+vertical*Math.sin(P.pitch))/Math.hypot(d,vertical);
-    const lit=world.torch && alignment>Math.cos(flash.angle) && d<20 && los(p.x,p.z,P.x,P.z);
-    const nearLamp=L.lamps.some(l=>l.v>.4 && Math.hypot(p.x-l.x,p.z-l.z)<5);
-    if(lit) return .22;
+    const nearLamp=L.lamps.some(l=>Math.hypot(p.x-l.x,p.z-l.z)<5);
     if(!nearLamp && facing<.55) return 1.33;
     return nearLamp ? 0.67:1;
   }
@@ -9296,7 +9277,7 @@ function variantSpeed(e,dt,d,dx,dz){
 }
 
 // 구역별 건축과 환경음
-const world={quality:1,torch:true,battery:100,pulse:0,beat:0,slow:0,outage:0,flames:[],room:new THREE.Group()};
+const world={quality:1,pulse:0,beat:0,slow:0,flames:[],room:new THREE.Group()};
 scene.add(world.room);
 const surface=scene.children.find(o=>o.isMesh && o.geometry.parameters?.width===400);
 function zoneFor(stage){
@@ -9388,10 +9369,7 @@ function buildZone(stage){
   world.flames=[];
   toastT=0;
   hud.toast.classList.remove('show');
-  world.outage=world.slow=world.beat=world.pulse=0;
-  world.nextOutage=zone==='hospital'?6:22;
-  world.torch=true; world.battery=100;
-  flash.intensity=2;
+  world.slow=world.beat=world.pulse=0;
   rain.visible=splash.visible=!indoor;
   rain.material.opacity=zone==='city' ? 0.72:.38;
   if(world.rainGain) world.rainGain.gain.value=indoor ? 0.006:zone==='city' ? 0.115:.07;
@@ -9607,11 +9585,6 @@ function applyQuality(level){
     moonLight.shadow.mapSize.set(resolution,resolution);
     if(moonLight.shadow.map){moonLight.shadow.map.dispose();moonLight.shadow.map=null;}
   }
-  flash.castShadow=level>=2;
-  flash.shadow.mapSize.set(1024,1024);
-  flash.shadow.bias=-.0005;
-  flash.shadow.normalBias=.035;
-  flash.shadow.camera.near=.35;
   for(const e of enemies)e.blob.visible=!renderer.shadowMap.enabled&&!e.dead&&!e.climbing;
   for(const button of $('quality').children){
     const active=Number(button.value)===level;
@@ -9636,35 +9609,7 @@ try{
   if(/^[0-3]$/.test(setting))preferredQuality=Number(setting);
 }catch{}
 applyQuality(preferredQuality);
-function toggleTorch(){
-  if(!world.torch && world.battery<10){
-    toast(EN?'Recharge to 10% to switch on':'배터리가 10% 이상 충전되면 켤 수 있습니다',2);
-    return;
-  }
-  world.torch=!world.torch;
-  noise(.065,2450,600,.16);
-}
-function survival(dt){
-  if(!G.tutRoom){
-    world.battery=Math.max(0,Math.min(100,world.battery+dt*(world.torch?-1.25:3)));
-    if(world.torch && world.battery<=0){
-      world.torch=false;
-      toast(EN?'Battery empty · Recharging':'배터리 방전 · 자동 충전 중',3);
-    }
-    if(world.indoor && (world.nextOutage-=dt)<=0){
-      world.outage=world.zone==='hospital'?5:3;
-      world.nextOutage=18+Math.random()*20;
-      noise(.58,920,50,.46);
-      tone('sine',160,30,.6,.25);
-    }
-  }
-  world.outage=Math.max(0,world.outage-dt);
-  flash.intensity=world.torch?2.85+.045*Math.sin(G.time*31):0;
-  const meter=$('battery');
-  const offLabel=world.battery>=100 ? (EN?'Off':'꺼짐') : (EN?'Off · Charging':'꺼짐 · 충전');
-  const mode=world.torch ? (EN?'Light':'손전등') : offLabel;
-  setT(meter,'[F]  '+mode+'  '+Math.ceil(world.battery)+'%');
-  meter.style.color=world.battery<20?'#ff9372':world.torch?'#ffdf99':'#8cd8ff';
+function updateHeartbeat(dt){
   if(P.hp<35){
     world.beat-=dt;
     if(world.beat<=0){
@@ -9679,9 +9624,8 @@ function survival(dt){
 function atmosphere(dt){
   if(world.ceiling)world.ceiling.visible=camera.position.y<world.height-.02;
   if(world.indoor){
-    const dark=world.outage>0 && G.state==='playing';
-    hemi.intensity=dark ? 0.075:world.zone==='shelter' ? 0.29:.46;
-    moonLight.intensity=dark ? 0.035:.34;
+    hemi.intensity=world.zone==='shelter' ? .86 : 1;
+    moonLight.intensity=.38;
     skyU.flash.value=0;
   }
   for(const f of world.flames){
