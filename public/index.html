@@ -565,6 +565,7 @@ body.inspect #hud{display:none!important}
 #castRoom #castHint{pointer-events:none}
 @media(max-height:550px){#castRoom #castList{max-height:35vh}#castRoom #castName{font-size:23px}}
 </style>
+<style>#castBtn{display:none!important}</style>
 </head>
 <body>
 <script>(function(){
@@ -7075,7 +7076,7 @@ async function loadCast(){
   if(common && CHARACTERS.infected)await Promise.all(Object.keys(strains).map(loadRig));
   $('castBtn').disabled=!common;
   modelDone(!!common);
-  if(location.hash==='#characters' && common && G.state==='menu') openCast();
+  // 3D 도감은 메뉴에서 뺐음 (#characters 주소로도 열지 않음)
 }
 function cloneSkinned(source){
   const original=new Map(), from=new Map(), rigs=new Map(), copy=source.clone();
