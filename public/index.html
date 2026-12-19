@@ -509,7 +509,7 @@ body.inspect #rotate{display:none!important}
   /* 한국어가 아니면 번역이 적용될 때까지 화면을 숨겨 한국어 원문이 잠깐 보이는 것을 막는다 */
   if (L !== 'ko'){ document.documentElement.className += ' nl'; setTimeout(function(){ document.documentElement.className = document.documentElement.className.replace(/\bnl\b/, ''); }, 15000); }
 })();</script>
-<style>#castBtn{display:none!important}</style>
+
 <style>
 body.inspect #hud{display:none!important}
 @media(orientation:landscape) and (max-height:730px){#castRoom #castList button{padding:9px 14px;font-size:14px}#castList{gap:4px;margin-top:3vh}#castName{font-size:32px}}
@@ -554,6 +554,16 @@ body.inspect #hud{display:none!important}
  .crew-card small,.crew-card strong{margin:8px 14px 0}
 }
 @media(max-width:670px){#crewGrid{grid-template-columns:1fr} .crew-card svg{max-height:140px}}
+</style>
+<style>
+#castRoom #castList button[hidden]{display:none}
+#castTabs{display:flex;gap:4px;margin:2vh 0 0;pointer-events:auto}
+#castRoom #castTabs button{font-size:12px;font-weight:bold;letter-spacing:.04em;padding:6px 11px}
+#castRoom #castList{max-height:44vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#ff917888 #0c1c2733;gap:3px;margin-top:1vh}
+#castRoom #castList button{flex:none;padding:clamp(6px,1vh,11px) 13px;font-size:clamp(13px,1.9vh,17px)}
+#castRoom #castName{font-size:clamp(22px,3.6vw,54px)}
+#castRoom #castHint{pointer-events:none}
+@media(max-height:550px){#castRoom #castList{max-height:35vh}#castRoom #castName{font-size:23px}}
 </style>
 </head>
 <body>
@@ -644,6 +654,7 @@ body.inspect #hud{display:none!important}
     <div id="castType"></div>
     <h2 id="castName" class="display"></h2>
     <div id="castMeta"></div>
+    <div id="castTabs"><button id="variantTab"></button><button id="baseTab"></button></div>
     <nav id="castList"></nav>
   </div>
   <div id="castSide">
@@ -6556,7 +6567,487 @@ const hitM = new THREE.MeshBasicMaterial({ visible:false });
 const TINTS = { walker:[0xffffff, 0xe6f2e0, 0xf2e2e2, 0xdfe4f2], runner:[0xffb4a2], gunner:[0xb4c48e], brute:[0xb89ad8], boss:[0xc07870], bomber:[0xe0c070], shield:[0xb8c4d8], spitter:[0x9ad870] };
 // All files are embedded. The same clips and weights drive the gallery and the story.
 const cast=Object.create(null);
+// Build standalone, rigged GLBs from the game's shared skeleton, texture and animations.
+// All anatomy is authored in bind space (metres, +Y up, +Z forward).
+const strains={
+  crawler:   ['크롤러','Crawler','BURROW',0xb3d064,0x545a29,0xc9ff3e],
+  mimic:     ['미믹','Mimic','AMBUSH',0xc8a790,0xb8ae93,0xff7629],
+  screamer:  ['스크리머','Screamer','RESONANCE',0xe57b62,0x943932,0xff3a12],
+  stalker:   ['스토커','Stalker','UMBRA',0x76758c,0x28283d,0xbd92ff],
+  reaper:    ['리퍼','Reaper','ARACHNID',0x78c4d2,0x26445a,0x2cebf9],
+  berserker: ['광전사','Berserker','FRENZY',0xf47255,0x71332c,0xff260a],
+  symbiote:  ['공생체','Symbiote','MYCELIUM',0x9bc484,0x256050,0x31ffac],
+  charger:   ['돌진자','Charger','IMPACT',0xb495d8,0x534669,0xb264ff]
+};
+function forgeStrain(id){
+  const source=decodeGLB('infected'), header=new DataView(source.buffer);
+  const end=20+header.getUint32(12,true);
+  const gltf=JSON.parse(new TextDecoder().decode(source.subarray(20,end)));
+  const body=source.subarray(end+8);
+  const chunks=[body], mesh=gltf.meshes[0];
+  let bytes=body.length;
+  const [,en,,skin,coat,light]=strains[id];
+  mesh.name=gltf.nodes.find(n=>n.mesh===0).name=en;
+  gltf.scenes[0].name='Haerim / '+en;
+  const bones=Object.fromEntries(gltf.nodes.map((node,i)=>[node.name,i]));
+  function read(index,T){
+    const a=gltf.accessors[index],v=gltf.bufferViews[a.bufferView];
+    return new T(body.buffer,body.byteOffset+(v.byteOffset||0)+(a.byteOffset||0),v.byteLength/T.BYTES_PER_ELEMENT);
+  }
+  function put(arr,type,bounds=false){
+    const componentType=arr instanceof Float32Array?5126:arr instanceof Uint16Array?5123:5121;
+    const size=type==='SCALAR'?1:Number(type.slice(-1));
+    const view={buffer:0,byteOffset:bytes,byteLength:arr.byteLength};
+    const a={bufferView:gltf.bufferViews.push(view)-1,componentType,type,count:arr.length/size};
+    if(bounds)bound(a,arr,size);
+    chunks.push(new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength));
+    bytes+=arr.byteLength;
+    if(bytes%4){const pad=new Uint8Array(4-bytes%4);bytes+=pad.length;chunks.push(pad);}
+    return gltf.accessors.push(a)-1;
+  }
+  function bound(a,arr,n){
+    a.min=Array(n).fill(Infinity);a.max=Array(n).fill(-Infinity);
+    for(let i=0;i<arr.length;i++){
+      const k=i%n;a.min[k]=Math.min(a.min[k],arr[i]);a.max[k]=Math.max(a.max[k],arr[i]);
+    }
+  }
+  function pack(){
+    gltf.buffers[0].byteLength=bytes;
+    const json=new TextEncoder().encode(JSON.stringify(gltf)), len=(json.length+3)&~3;
+    const out=new Uint8Array(28+len+bytes),dv=new DataView(out.buffer);
+    [0x46546c67,2,out.length,len,0x4e4f534a].forEach((v,i)=>dv.setUint32(i*4,v,true));
+    out.fill(32,20,20+len);out.set(json,20);
+    dv.setUint32(20+len,bytes,true);dv.setUint32(24+len,0x004e4942,true);
+    let offset=28+len;
+    for(const data of chunks){out.set(data,offset);offset+=data.length;}
+    return out;
+  }
+  const rgb=c=>[(c>>16)/255,((c>>8)&255)/255,(c&255)/255];
+  const clamp=t=>Math.max(0,Math.min(1,t));
+  const heavy=id==='berserker'||id==='charger';
+  const narrow=id==='stalker'||id==='screamer';
+  const girth=heavy?1.34:narrow ? .78:id==='crawler'?1.13:1;
+  const eye=rgb(light);
+  // Reshape the underlying torso, limbs and head as well as the dermal layers.
+  for(const [k,p] of mesh.primitives.entries()){
+    const attr=p.attributes,pos=read(attr.POSITION,Float32Array);
+    const colors=read(attr.COLOR_0,Uint8Array);
+    // Strip the original patrol insignia, holsters, straps and leg pads. Ranges
+    // refer to connected components in the bundled infected GLB, before skinning.
+    if((k===0 && pos.length===5461*3)||(k===1 && pos.length===2428*3)){
+      const trim=k===0?[[600,1048],[1828,2286],[3306,3366],[3510,3528],[3902,4240],[4438,4694],[4790,5461]]:
+        [[0,80],[260,340],[520,640],[840,888],[1136,1840]];
+      const index=read(p.indices,Uint16Array);
+      let used=0;
+      for(let t=0;t<index.length;t+=3){
+        if(trim.some(([lo,hi])=>index[t]>=lo && index[t]<hi))continue;
+        for(let q=0;q<3;q++)index[used++]=index[t+q];
+      }
+      gltf.accessors[p.indices].count=used;
+    }
+    const color=rgb(k===0?coat:k===2?skin:0xffffff);
+    for(let i=0;i<pos.length/3;i++){
+      const j=i*3,x=pos[j],y=pos[j+1],z=pos[j+2];
+      const side=Math.sign(x),ax=Math.abs(x);
+      const torso=clamp((y-.94)*3.6)*clamp((1.61-y)*12)*clamp((.38-ax)*8);
+      const factor=1+torso*(girth-1);
+      pos[j]*=factor;pos[j+2]*=factor;
+      if(y<.94 && ax<.28){
+        const leg=clamp((.94-y)*6);
+        const thick=(heavy ? .16:id==='crawler'?-.42:narrow?-.18:0)*leg;
+        pos[j]+=thick*(x-side*.104);pos[j+2]+=thick*z;
+      }
+      if(ax>.32 && y>.83 && y<1.45){
+        const arm=clamp((ax-.32)*5);
+        const extra=heavy ? .48:id==='crawler' ? .63:narrow ? .27:0;
+        pos[j]+=side*arm*extra*.032;pos[j+2]+=z*extra*arm;
+      }
+      if(id==='screamer' && y>1.61)pos[j+1]+=(y-1.61)*.16;
+      if(id==='crawler' && y>1.61)pos[j]*=1.13;
+      if(k===3)continue;
+      const grime=.88+.09*Math.sin(97*y+51*z)*Math.cos(x*113)+.05*Math.cos(187*z+53*x);
+      for(let c=0;c<3;c++){
+        const scale=(k===1 ? .72:.15+1.25*color[c])*grime;
+        if(k===0 && y>.19)colors[i*4+c]=Math.max(5,Math.min(155,colors[i*4+c]*.63+color[c]*color[c]*55));
+        colors[i*4+c]=Math.min(255,Math.round(colors[i*4+c]*scale));
+      }
+    }
+    bound(gltf.accessors[attr.POSITION],pos,3);
+    if(k===3)gltf.materials[p.material].emissiveFactor=eye;
+    if(k===0)gltf.materials[p.material].name='Mantle';
+    const surface=new THREE.BufferGeometry();
+    surface.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    surface.setIndex(new THREE.BufferAttribute(read(p.indices,Uint16Array).subarray(0,gltf.accessors[p.indices].count),1));
+    surface.computeVertexNormals();
+    const norm=read(attr.NORMAL,Float32Array),result=surface.attributes.normal.array;
+    for(let n=0;n<norm.length;n+=3){
+      if(result[n]||result[n+1]||result[n+2]){
+        norm[n]=result[n];norm[n+1]=result[n+1];norm[n+2]=result[n+2];
+      }
+    }
+    surface.dispose();
+  }
+  // Loft closed rings around a transported frame. Each ring may be assigned to a
+  // different joint. Adjacent layers are batched by material, never by individual spike.
+  const layers=new Map();
+  const V=THREE.Vector3,PI=Math.PI,T=PI*2;
+  const bone=0xe0c99a,tissue=0x641d24,red=0xb94336;
+  let seed=73;
+  const rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+  function sweep(joint,col,rows,n=9,mat='Carapace',rib=.05){
+    if(!layers.has(mat))layers.set(mat,{v:[],c:[],j:[],f:[]});
+    const {v,c,j,f}=layers.get(mat),first=v.length/3;
+    const points=rows.map(r=>new V(r[0],r[1],r[2]));
+    let u;
+    rows.forEach((r,i)=>{
+      const tangent=points[Math.min(i+1,rows.length-1)].clone().sub(points[Math.max(i-1,0)]).normalize();
+      if(!u)u=Math.abs(tangent.x)<.88?new V(1,0,0):new V(0,0,1);
+      u.addScaledVector(tangent,-tangent.dot(u)).normalize();
+      const w=new V().crossVectors(tangent,u),base=rgb(r[5]??col);
+      for(let k=0;k<n;k++){
+        const a=T*k/n,t=1+rib*Math.cos(5*a+.3*i);
+        const pt=points[i].clone().addScaledVector(u,t*r[3]*Math.cos(a)).addScaledVector(w,t*(r[4]??r[3])*Math.sin(a));
+        v.push(pt.x,pt.y,pt.z);
+        const gain=(.64+.34*rand())*(.9+.1*Math.cos(a*3))*(mat==='Core' ? .65:1);
+        c.push(...base.map(b=>Math.pow(b,1.75)*gain));
+        j.push(bones[r[6]||joint],0,0,0);
+        if(i){
+          const a=first+(i-1)*n+k,b=first+(i-1)*n+(k+1)%n;
+          f.push(a,b,a+n,b,b+n,a+n);
+        }
+      }
+    });
+    const last=first+(rows.length-1)*n;
+    for(let k=1;k<n-1;k++)f.push(first,first+k+1,first+k,last,last+k,last+k+1);
+  }
+  // Y-aligned ovoid with a darker root and raised crown.
+  function oval(j,col,x,y,z,w,h,d,mat='Carapace',n=10){
+    sweep(j,col,[-1,-.72,-.32,.18,.62,.89,1].map(q=>{
+      const s=Math.sqrt(Math.max(.001,1-q*q));
+      return [x,y+q*h,z,w*s,d*s];
+    }),n,mat,.024);
+  }
+  function vein(j,rows,r=.008,col=light){
+    sweep(j,col,rows.map((p,i)=>[...p,r*(i===0||i===rows.length-1 ? .35:1)]),6,'Core');
+  }
+  function talons(side,len,col){
+    const hand='hand_'+(side>0?'l':'r');
+    for(let i=0;i<4;i++){
+      const z=.046-i*.025,x=.628-.007*i,y=.972-.008*i;
+      const l=len*(i===1?1.14:i===3 ? .72:1);
+      sweep(hand,col,[[side*(x-.045),y+.042,z,.018],[side*x,y,z,.019],
+        [side*(x+l*.4),y-l*.38,z+.015,.014],[side*(x+l*.5),y-l*.8,z+.038,.008],
+        [side*(x+l*.33),y-l,z+.075,.001,.001,bone]],7);
+    }
+  }
+  const chest='spine_03',head='head',neck='neck_01';
+  const sides=[-1,1];
+  if(id==='crawler'){
+    // Overlapping dorsal shields, projecting jaw pincers and digging claws.
+    for(let i=0;i<6;i++){
+      const j=['pelvis','spine_01','spine_02',chest,chest,neck][i],y=1+i*.102;
+      const w=.18+.055*Math.sin(i*.68);
+      sweep(j,0x46502a,[[0,y-.13,-.175,.025,.02],[0,y-.045,-.175,w*.83,.085],
+        [0,y+.017,-.138,w,.113,0x87934b],[0,y+.055,-.11,w*.77,.08]],14);
+      sweep(j,bone,[[0,y,-.205,.055],[0,y-.03,-.3,.031],[0,y-.09,-.351,.002]],7);
+      vein(j,[[-w*.76,y,-.208],[0,y-.05,-.259],[w*.76,y,-.208]],.011);
+    }
+    for(const s of sides){
+      const arm='lowerarm_'+(s>0?'l':'r');
+      sweep(arm,0x58612e,[[s*.36,1.25,-.02,.052],[s*.43,1.21,-.01,.119],[s*.53,1.1,0,.094],[s*.586,1.035,.01,.049]],11);
+      for(let i=0;i<3;i++)sweep(arm,bone,[[s*(.43+i*.044),1.23-i*.05,-.04,.028],[s*(.52+i*.04),1.275-i*.056,-.11,.003]],7);
+      sweep('jaw',0x9d9b65,[[s*.067,1.661,.026,.048],[s*.14,1.62,.107,.042],
+        [s*.144,1.613,.197,.025],[s*.078,1.657,.26,.002,.002,bone]]);
+      for(let k=0;k<3;k++)oval(head,light,s*(.046+.02*k),1.717+.014*k,.096-.013*k,.013,.012,.011,'Core',7);
+      talons(s,.145,0xacb57a);
+    }
+  }
+  if(id==='mimic'){
+    // Old mortuary dressings. An open rib cage faces the ground while lying still.
+    for(let i=0;i<6;i++){
+      const y=1.58+.046*i,w=.089+.03*Math.sin(i*.66);
+      sweep(head,i%2?0xcfc3a3:0xa99b80,[[0,y-.018,.006,w,.117],[0,y+.009,.01,w+.007,.12],[0,y+.034,.01,w-.006,.115]],14,'Carapace',.015);
+    }
+    for(let i=0;i<3;i++)vein(head,[[.007,1.65+i*.036,.128],[.042,1.672+i*.035,.124],[.084,1.676+i*.032,.096]],.005,0x762416);
+    for(const s of sides){
+      sweep(head,tissue,[[s*.068,1.75,.095,.02],[s*.045,1.719,.127,.023],[s*.014,1.708,.133,.007]]);
+      oval(head,light,s*.042,1.722,.147,.012,.009,.008,'Core');
+      for(let i=0;i<5;i++){
+        const x=s*(.16-i*.01),y=1.44-i*.069;
+        sweep(chest,0x8a3830,[[s*.19,y,-.034,.048],[s*.193,y+.01,.092,.042],[x,y,.173,.045],[s*.09,y-.026,.214,.033]]);
+        sweep(chest,bone,[[s*.132,y,.171,.032],[s*.085,y+.008,.217,.023],[s*(i%2 ? .009:.03),y-.041,.254,.002]],8);
+        sweep(chest,bone,[[s*.129,y-.03,.186,.017],[s*.064,y-.07,.25,.001]],6);
+      }
+      const a='upperarm_'+(s>0?'l':'r');
+      for(let i=0;i<4;i++)sweep(a,i%2?0x958977:0xe5d3ad,[[s*(.203+i*.04),1.43-i*.04,0,.088-i*.005],[s*(.238+i*.04),1.404-i*.04,0,.084-i*.005]],12);
+    }
+    oval(chest,0x360d1a,0,1.304,.114,.174,.235,.109);
+    oval(chest,light,0,1.325,.223,.029,.091,.012,'Core');
+    for(let i=0;i<5;i++){
+      const x=-.14+i*.067;
+      sweep('pelvis',i%2?0x99877a:0xb6aa94,[[x,1.07,.12,.058,.026],[x+.008,.935,.15,.045,.019],[x-.026,.7+rand()*.18,.156,.006,.01]],6);
+    }
+  }
+  if(id==='screamer'){
+    // Split face and a deep, ringed vocal cavity, with fan-like resonators.
+    oval(neck,0x991f1e,0,1.544,.099,.149,.162,.12);
+    oval(head,0x2b0712,0,1.624,.16,.111,.146,.059);
+    oval(head,light,0,1.608,.215,.043,.061,.009,'Core');
+    for(let i=0;i<22;i++){
+      const a=T*i/22,x=Math.cos(a),y=Math.sin(a);
+      sweep(head,bone,[[.112*x,1.624+.14*y,.171,.016],[.094*x,1.624+.121*y,.216,.011],[.072*x,1.624+.084*y,.246+rand()*.025,.001]],6);
+    }
+    for(const s of sides){
+      sweep(head,red,[[s*.04,1.46,.13,.031],[s*.107,1.56,.142,.048],[s*.124,1.68,.129,.043],
+        [s*.095,1.777,.078,.06],[s*.024,1.85,.025,.038]]);
+      for(let i=0;i<4;i++){
+        const y=1.42+i*.081,w=.32-i*.035;
+        sweep(neck,0xc65438,[[s*.076,y,.024,.052],[s*.18,y+.03,-.02,.066],
+          [s*w,y+.12,-.05,.041],[s*(w+.044),y+.201,-.081,.003,.003,bone]],10);
+        vein(neck,[[s*.117,y,.059],[s*.184,y+.04,.044],[s*w,y+.12,-.013]],.012);
+      }
+      oval(head,light,s*.062,1.78,.14,.018,.013,.012,'Core');
+      for(let i=0;i<4;i++)vein(chest,[[s*.166,1.46-i*.052,.055],[s*.105,1.4-i*.05,.127],[0,1.35-i*.05,.15]],.008);
+    }
+  }
+  if(id==='stalker'){
+    // A hood grown into the back. Long ragged strips move with shoulders and spine.
+    sweep(head,0x24243a,[[0,1.466,-.044,.218,.168],[0,1.612,-.015,.165,.143],[0,1.785,0,.139,.139],
+      [0,1.86,-.024,.096,.1],[0,1.931,-.108,.01,.015]],17);
+    oval(head,0x090916,0,1.68,.109,.111,.145,.045);
+    for(const s of sides){
+      vein(head,[[s*.016,1.682,.159],[s*.043,1.719,.16],[s*.082,1.737,.141]],.011);
+      sweep(head,0x45425c,[[s*.164,1.412,.091,.018],[s*.12,1.64,.094,.043],[s*.102,1.789,.082,.032],[0,1.835,.042,.016]]);
+      talons(s,.245,0x363346);
+      for(let i=0;i<5;i++){
+        const z=-.155+.061*i;
+        sweep(chest,i%2?0x242639:0x353248,[[s*.063,1.563,z*.47,.044],[s*.266,1.441,z,.065],
+          [s*(.3+.038*i),1.187,z-.054,.043,.027],[s*(.345+.059*i),.61+rand()*.38,z-.213,.005]]);
+      }
+      for(let i=0;i<4;i++){
+        const x=s*(.03+.052*i);
+        sweep(chest,0x222234,[[x,1.49,-.092,.069,.047],[x,1.186,-.175,.072,.04],
+          [x*1.34,.853,-.241,.051,.023],[x*1.58,.24+rand()*.42,-.31,.003]]);
+      }
+      vein(chest,[[s*.171,1.419,.082],[s*.07,1.25,.131],[s*.046,1.086,.134]],.007);
+    }
+  }
+  if(id==='reaper'){
+    // Two pairs of jointed sickles arch up from the shoulder girdle.
+    for(const s of sides){
+      for(let i=0;i<2;i++){
+        const y=1.45-.245*i,a=.355+.115*i,b=.65+.13*i,c=1.947-i*.46;
+        const j=i?'spine_02':chest;
+        sweep(j,0x294558,[[s*.089,y,-.087,.09],[s*a,y+.183,-.274,.065],
+          [s*b,c,-.332,.032]],10);
+        oval(j,0x6fabb5,s*b,c,-.332,.079,.076,.08);
+        sweep(j,0x416780,[[s*b,c,-.332,.046],[s*(b+.14),c-.13,-.099,.064,.085],
+          [s*(b+.17),c-.304,.143,.038,.06],[s*b,c-.53,.342,.014,.023,0x91d4d7],
+          [s*(b-.106),c-.586,.414,.001]],10);
+        vein(j,[[s*b,c+.05,-.3],[s*(b+.156),c-.117,-.046],[s*(b+.18),c-.285,.181],[s*b,c-.51,.342]],.012);
+        for(let t=0;t<3;t++)sweep(j,bone,[[s*(b+.151-.028*t),c-.269-.064*t,.108+.056*t,.022],
+          [s*(b+.059-.037*t),c-.287-.057*t,.134+.06*t,.002]],6);
+      }
+      talons(s,.165,0x578895);
+      sweep(head,0x255071,[[s*.062,1.617,.073,.055],[s*.089,1.714,.051,.078],[s*.058,1.801,0,.068],[s*.135,1.902,-.122,.003]]);
+      for(let k=0;k<3;k++)oval(head,light,s*(.037+.026*k),1.692+.028*k,.125-.006*k,.016,.02,.015,'Core',8);
+      sweep('jaw',bone,[[s*.081,1.665,.093,.024],[s*.086,1.588,.153,.015],[s*.044,1.552,.179,.002]]);
+    }
+  }
+  if(id==='berserker'){
+    for(const s of sides){
+      const arm='upperarm_'+(s>0?'l':'r'),wrist='lowerarm_'+(s>0?'l':'r');
+      oval(arm,0x962d24,s*.277,1.407,-.006,.168,.154,.176);
+      oval(chest,0x8b3029,s*.122,1.385,.142,.148,.118,.125);
+      sweep(wrist,0x882521,[[s*.346,1.271,-.021,.07],[s*.433,1.192,-.018,.132],[s*.545,1.09,.013,.09],[s*.578,1.042,.006,.057]],12);
+      for(let i=0;i<4;i++){
+        const x=.184+i*.061,y=1.515-.043*i;
+        sweep(arm,0x542a26,[[s*x,y-.084,-.053,.081],[s*(x+.054),y+.097,-.095,.07,.069,0x9a482d],
+          [s*(x+.114),y+.17-i*.012,-.133,.035,.035,0xde9152],[s*(x+.171),y+.22-i*.027,-.193,.001,.001,bone]]);
+        vein(arm,[[s*x,y-.081,.13],[s*(x+.05),y,.055],[s*(x+.105),y+.15,-.09]],.014);
+        const q=1.192-i*.045;
+        vein(wrist,[[s*(.397+i*.04),q+.034,.074],[s*(.412+i*.041),q,.11],[s*(.465+i*.037),q,.073]],.011);
+        vein(chest,[[s*.218,1.434-i*.044,.219],[s*.125,1.457-i*.041,.268],[s*.008,1.38-i*.05,.222]],.009);
+      }
+      sweep('jaw',bone,[[s*.068,1.594,.054,.035],[s*.103,1.63,.113,.027],[s*.119,1.711,.127,.001]]);
+      talons(s,.064,0x993632);
+    }
+    for(let i=-2;i<=2;i++)sweep(head,0x84221b,[[i*.035,1.737,.028,.034],[i*.043,1.803,-.033,.036],[i*.056,1.97-.064*Math.abs(i),-.146,.001]],8);
+  }
+  if(id==='symbiote'){
+    function cap(j,x,y,z,r,h){
+      sweep(j,0x88b591,[[x*.79,y-h,z*.6,r*.34],[x*.93,y-h*.5,z*.79,r*.22],[x,y,z,r*.27]],8);
+      sweep(j,0x377561,[[x,y-.038,z,r*.22],[x,y-.016,z,r*.87,r*.87,0x8fdec4],
+        [x,y,z,r],[x,y+r*.34,z,r*.83],[x,y+r*.59,z,r*.47,r*.51,0x68b995],[x,y+r*.64,z,.006]],14);
+      sweep(j,light,[[x,y-.015,z,r*.94],[x,y+.001,z,r*1.026],[x,y+.01,z,r*.975]],14,'Core');
+      for(let i=0;i<5;i++){
+        const a=T*i/5;
+        oval(j,0xb9f3c1,x+Math.cos(a)*r*.61,y+.454*r,z+Math.sin(a)*r*.61,.012,.009,.013,'Carapace',6);
+      }
+    }
+    cap(head,-.077,1.851,-.028,.172,.144);
+    cap(head,.102,1.774,.028,.087,.107);
+    for(const s of sides){
+      oval(chest,0x32594b,s*.224,1.451,-.08,.171,.163,.158);
+      cap(chest,s*.258,1.619+(s===1 ? .062:0),-.122,.178,.19);
+      cap(chest,s*.366,1.495,.004,.107,.159);
+      cap(chest,s*.17,1.39,-.244,.149,.177);
+      for(let i=0;i<4;i++){
+        const x=s*(.139+.04*i);
+        oval(chest,light,x,1.449-.055*i,.091,.042,.057,.041,'Core',9);
+        vein(chest,[[x,1.419-i*.055,.103],[x*.69,1.33-i*.06,.148],[x*.58,1.272-i*.055,.161]],.009);
+        sweep(chest,0x78b89b,[[x,1.32,-.186,.018],[x*1.39,1.171,-.238,.014],[x*1.29,.92-i*.11,-.248,.008],[x*1.51,.88-i*.11,-.156,.002]],6);
+      }
+    }
+  }
+  if(id==='charger'){
+    // Broad ram skull, laminated horn sheaths, heavy striking surfaces.
+    for(const s of sides){
+      sweep(head,0x796689,[[s*.078,1.754,.007,.094],[s*.19,1.82,-.023,.094],
+        [s*.301,1.787,.049,.077,.078,0xb9a4bc],[s*.342,1.739,.185,.056],
+        [s*.3,1.792,.325,.032,.033,0xd2bed2],[s*.22,1.919,.416,.002,.002,bone]],13);
+      sweep(head,light,[[s*.197,1.836,-.017,.095],[s*.222,1.83,-.006,.093]],12,'Core');
+      vein(head,[[s*.155,1.74,.003],[s*.266,1.709,.064],[s*.324,1.694,.19],[s*.299,1.778,.32]],.013);
+      const arm='upperarm_'+(s>0?'l':'r'),fore='lowerarm_'+(s>0?'l':'r');
+      for(let i=0;i<3;i++){
+        const x=s*(.23+.06*i),y=1.45-.053*i;
+        sweep(arm,i%2?0x534968:0x716883,[[x,y-.107,0,.137,.18],[x,y-.062,0,.152,.186],[x,y+.065,0,.124,.141],[x,y+.119,0,.047,.05]],9);
+        vein(arm,[[x+s*.133,y-.082,.081],[x+s*.08,y-.074,.173],[x,y-.077,.186]],.013);
+      }
+      sweep(fore,0x52455e,[[s*.36,1.276,-.036,.102],[s*.456,1.201,0,.146],[s*.584,1.069,.027,.107],[s*.614,1.022,.034,.07]],9);
+      for(let i=0;i<3;i++)sweep(fore,0x9382a5,[[s*(.456+i*.05),1.211-i*.047,.09,.071],[s*(.47+i*.05),1.2-i*.046,.16,.033],[s*(.51+i*.05),1.15-i*.044,.201,.003]],7);
+      vein(head,[[s*.01,1.706,.158],[s*.063,1.719,.138],[s*.128,1.744,.09]],.01);
+    }
+    sweep(head,0x686078,[[0,1.566,.081,.075,.049],[0,1.634,.085,.121,.085],
+      [0,1.764,.027,.158,.131],[0,1.843,-.01,.132,.109],[0,1.878,-.041,.064,.064]],10);
+    for(let i=0;i<4;i++)oval(chest,i%2?0x554c60:0x665873,0,1.42-.094*i,.147,.242-.018*i,.076,.114);
+  }
+  // Lower body mutations articulate at the knees rather than moving as one skirt.
+  for(const s of sides){
+    const suffix=s>0?'l':'r',thigh='thigh_'+suffix,shin='calf_'+suffix;
+    const foot='foot_'+suffix,fore='lowerarm_'+suffix,arm='upperarm_'+suffix;
+    const x=s*.107;
+    if(id==='crawler'||id==='reaper'){
+      const shell=id==='crawler'?0x6e7735:0x29475e;
+      for(let i=0;i<3;i++){
+        const y=.455-.087*i;
+        sweep(shin,shell,[[x,y-.087,-.032,.061,.072],[x,y,.005,.087,.107],[x,y+.043,.013,.066,.069]],9);
+        sweep(shin,bone,[[x,y,-.067,.027],[x+s*.039,y+.102,-.166,.002]],6);
+      }
+      for(let i=0;i<3;i++){
+        const a=x+(i-1)*.046;
+        sweep(foot,bone,[[a,.07,.111,.029],[a,.057,.196,.024],[a+(i-1)*.029,.021,.245,.001]],6);
+      }
+      if(id==='reaper'){
+        for(let i=0;i<4;i++)sweep(chest,0x38576b,[[0,1.188+i*.074,.094,.058,.05],
+          [s*.143,1.222+i*.074,.111,.051],[s*.202,1.254+i*.074,-.048,.031]]);
+        for(let i=0;i<3;i++)sweep(fore,0x294559,[[s*(.39+.056*i),1.258-.054*i,0,.082],
+          [s*(.452+.056*i),1.193-.054*i,0,.068]],9);
+      }
+    }
+    if(id==='mimic'){
+      for(let i=0;i<6;i++){
+        const y=.162+i*.055,r=.074+i*.003;
+        sweep(shin,i%2?0xb5a486:0x82746b,[[x,y,0,r,r+.012],[x,y+.033,.004,r+.004,r+.02],[x,y+.064,.011,r,r+.006]],10);
+      }
+      for(let i=0;i<4;i++)sweep(fore,i%2?0xb5a486:0xd3c29e,[[s*(.378+i*.041),1.248-i*.041,0,.071-i*.004],[s*(.423+i*.041),1.211-i*.041,0,.072-i*.004]],10);
+    }
+    if(id==='screamer'){
+      for(let i=0;i<5;i++){
+        const x=s*(.02+.041*i),h=.47+rand()*.26;
+        sweep(thigh,i%2?0x633338:0x853633,[[x,1.04,.119,.041,.032],[x,.855,.137,.045,.016],[x+s*.03,h,.162,.003,.004]],6);
+      }
+      for(let i=0;i<3;i++)sweep(arm,0x862923,[[s*.18,1.441-i*.041,.023,.043],[s*.278,1.472-i*.047,.031,.061],[s*.373,1.505-i*.067,-.043,.002]],9);
+      talons(s,.116,0x9c5944);
+    }
+    if(id==='stalker'){
+      for(let i=0;i<4;i++){
+        const t=s*(.028+i*.051);
+        sweep(thigh,i%2?0x1c1d2c:0x28273f,[[t,1.064,.111,.069,.046],[t,.853,.148,.057,.022],[t*1.24,.44+rand()*.25,.158,.011,.009]],7);
+      }
+      sweep(fore,0x31293c,[[s*.35,1.268,-.017,.071],[s*.464,1.173,0,.084],[s*.568,1.034,.011,.045]],10);
+      for(let i=0;i<4;i++)sweep(chest,0x292737,[[0,1.343-i*.058,.148,.045],[s*.127,1.391-i*.058,.109,.044],[s*.18,1.428-i*.056,.012,.04]]);
+      vein(chest,[[s*.187,1.431,.041],[s*.117,1.412,.161],[0,1.337,.195]],.006);
+    }
+    if(heavy){
+      const scale=id==='charger'?0x665876:0x722c28;
+      sweep(thigh,scale,[[x,.49,0,.102],[x,.681,0,.116,.132],[x,.837,.017,.111,.133],[x,.924,0,.091]],12);
+      sweep(shin,scale,[[x,.131,-.02,.086],[x,.265,-.029,.117],[x,.422,.006,.113],[x,.507,.009,.087]],10);
+      for(let i=0;i<3;i++){
+        const y=.495-i*.097;
+        sweep(shin,id==='charger'?0x9988a8:0xa4442e,[[x,y-.105,.109,.055,.033],[x,y,.094,.104,.079],[x,y+.044,.073,.087,.033]],8);
+        if(id==='berserker')sweep(shin,bone,[[x+s*.061,y,.117,.035],[x+s*.124,y+.034,.206,.001]],7);
+      }
+      oval(shin,scale,x,.51,.065,.109,.105,.084);
+      vein(shin,[[x-.064,.47,.155],[x,.433,.159],[x+.064,.47,.155]],.009);
+      oval(arm,scale,s*.326,1.327,-.017,.098,.106,.108);
+      if(id==='berserker'){
+        for(let i=0;i<4;i++){
+          const y=1.312-i*.071;
+          oval('spine_02',i%2?0x8e2d25:0x71302a,s*.078,y,.141,.094,.062,.075);
+          vein('spine_02',[[s*.031,y-.04,.193],[s*.093,y-.047,.195],[s*.149,y-.027,.184]],.007);
+        }
+        oval(head,0x822829,s*.091,1.701,-.024,.042,.078,.098);
+        sweep(head,0x9b4938,[[s*.018,1.715,.104,.013],[s*.088,1.743,.094,.03],[s*.158,1.784,.022,.003]]);
+      }
+    }
+    if(id==='symbiote'){
+      for(let i=0;i<3;i++){
+        const y=.692+i*.078;
+        oval(thigh,0x598569,x+s*.058,y,.098,.059,.075,.051);
+        oval(thigh,light,x+s*.058,y,.139,.026,.024,.018,'Core',7);
+      }
+      for(let i=0;i<4;i++){
+        const y=1.33-i*.069;
+        sweep(chest,0x37694f,[[s*.176,y+.071,.082,.048],[s*.119,y,.134,.044],[s*.015,y-.047,.138,.022]],9);
+      }
+      sweep(fore,0x467c65,[[s*.369,1.26,-.017,.072],[s*.451,1.182,0,.086],[s*.564,1.053,.01,.053]],10);
+      vein(fore,[[s*.388,1.256,.045],[s*.46,1.185,.089],[s*.492,1.12,.073],[s*.555,1.056,.062]],.008);
+    }
+  }
+  for(const [name,{v,c,j,f}] of layers){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(f);geo.computeVertexNormals();
+    const w=new Float32Array(j.length);
+    for(let i=0;i<w.length;i+=4)w[i]=1;
+    const mat={name,doubleSided:true,pbrMetallicRoughness:{metallicFactor:.09,roughnessFactor:name==='Core' ? .32:.59}};
+    if(name==='Core')mat.emissiveFactor=eye;
+    mesh.primitives.push({material:gltf.materials.push(mat)-1,indices:put(new Uint16Array(f),'SCALAR'),attributes:{
+      POSITION:put(geo.attributes.position.array,'VEC3',true),NORMAL:put(geo.attributes.normal.array,'VEC3'),
+      COLOR_0:put(new Float32Array(c),'VEC3'),JOINTS_0:put(new Uint8Array(j),'VEC4'),WEIGHTS_0:put(w,'VEC4')
+    }});
+    geo.dispose();
+  }
+  if(['mimic','crawler','reaper'].includes(id)){
+    // Bake the same phase and joint transforms used in gameplay for GLB viewers.
+    const still=id==='mimic',steps=still?1:24;
+    const frames=Array.from({length:steps+1},(_,i)=>i/steps);
+    const input=put(new Float32Array(frames),'SCALAR',true);
+    const tracks={},clip={name:still?'Feign':id==='reaper'?'Cling':'Crawl',samplers:[],channels:[]};
+    for(const t of frames){
+      const joints={};
+      for(const name of Object.keys(bones))joints[name]=new THREE.Object3D();
+      crawlPose({sleeping:still,phase:T*t/1.55,model:true,joints});
+      for(const [name,j] of Object.entries(joints)){
+        for(const k of ['rotation','translation']){
+          const v=k==='rotation'?j.quaternion.toArray():j.position.toArray();
+          if(k==='translation' && name!=='pelvis')continue;
+          (tracks[name+':'+k]??=[]).push(...v);
+        }
+      }
+    }
+    for(const [key,values] of Object.entries(tracks)){
+      const [name,path]=key.split(':');
+      if(path==='rotation'&&!values.some((v,k)=>k%4!==3 && v!==0))continue;
+      const output=put(new Float32Array(values),path==='rotation'?'VEC4':'VEC3');
+      clip.channels.push({sampler:clip.samplers.push({input,output,interpolation:'LINEAR'})-1,target:{node:bones[name],path}});
+    }
+    gltf.animations.unshift(clip);
+  }
+  return pack();
+}
 function decodeGLB(id){
+  if(strains[id])return forgeStrain(id);
   const s=atob(CHARACTERS[id]), bytes=new Uint8Array(s.length);
   for(let i=0;i<s.length;i++)bytes[i]=s.charCodeAt(i);
   return bytes;
@@ -6581,6 +7072,7 @@ async function loadCast(){
   if(!cast[mobile])await loadRig(COARSE?'infected':'infected_lite');
   const common=cast[mobile]||cast.infected||cast.infected_lite;
   if(common){Z.scene=common.scene;Z.rig=common;}
+  if(common && CHARACTERS.infected)await Promise.all(Object.keys(strains).map(loadRig));
   $('castBtn').disabled=!common;
   modelDone(!!common);
   if(location.hash==='#characters' && common && G.state==='menu') openCast();
@@ -6638,12 +7130,14 @@ function makeModelEnemy(type, x, z, stageN){
     const d = new THREE.Vector3(vx,vy,vz), len = d.length(), m = new THREE.Mesh(BOX, hitM);
     m.scale.set(thick, len, thick); m.quaternion.setFromUnitVectors(Y_AXIS, d.clone().normalize()); m.position.copy(d).multiplyScalar(0.5);
     m.userData.head = false; b.add(m); meshes.push(m); };
-  hb('head', 0.24,0.28,0.27, 0,0.09,0.02, true);
-  hb('spine_02', 0.44,0.5,0.3, 0,0.1,0);
+  const broad=type==='charger'||type==='berserker';
+  hb('head', type==='charger' ? .31:.24,.28,type==='screamer' ? .39:.27, 0,.09,type==='screamer' ? .072:.02,true);
+  hb('spine_02', broad ? .57:.44,.5,(broad||type==='mimic') ? .438:.3, 0,.1,.012);
   hb('pelvis', 0.38,0.3,0.28, 0,-0.02,0);
   for (const sd of ['l','r']){ const k = sd === 'l' ? 1 : -1;
     hb('thigh_' + sd, 0.19,0.44,0.21, 0,-0.21,0); hb('calf_' + sd, 0.15,0.46,0.17, 0,-0.22,0);
-    hbAlong('upperarm_' + sd, 0.195*k,-0.19,-0.02, 0.11); hbAlong('lowerarm_' + sd, 0.182*k,-0.177,0.025, 0.1); }
+    hbAlong('upperarm_' + sd,.195*k,-.19,-.02,broad ? .24:.11);
+    hbAlong('lowerarm_' + sd,.182*k,-.177,.025,broad||type==='crawler' ? .19:.1); }
   const blob = new THREE.Mesh(blobG, blobM); blob.rotation.x = -Math.PI/2; blob.position.y = 0.03; blob.visible = !renderer.shadowMap.enabled; g.add(blob);
   const sc = def.scale * (0.95 + Math.random()*0.1), wd = type === 'boss' ? 1.25 : type === 'brute' ? 1.22 : type === 'runner' ? 0.92 : 1;
   g.scale.set(sc*wd, sc, sc*wd); g.position.set(x, 0, z); g.rotation.y = Math.random()*6.28; scene.add(g);
@@ -6865,7 +7359,7 @@ function makeEnemy(type, x, z, stageN){
   prepareVariant(e);
   return e;
 }
-function removeEnemy(e){ scene.remove(e.g); if(e.growth)e.growth.dispose(); e.mats.forEach(m => m.dispose()); if (e.sacM) e.sacM.dispose();
+function removeEnemy(e){ scene.remove(e.g); if(e.growth && e.growth!==e.core)e.growth.dispose(); e.mats.forEach(m => m.dispose()); if (e.sacM) e.sacM.dispose();
   if (e.laser){ scene.remove(e.laser); e.laser.geometry.dispose(); e.laser.material.dispose(); }
   if (e.model){ e.mixer.stopAllAction(); e.xm.forEach(m => m.dispose()); e.skels.forEach(k => k.dispose()); } }
 function modelDone(ok){ $('tutReset').disabled=false;
@@ -9140,10 +9634,11 @@ const roster=[
  ['doctor','한서연 박사','Dr. Han','RESEARCH'],
  ['sergeant','윤태호 중사','Sgt. Yoon','RESCUE'],
  ['bomber','폭발 좀비','Bomber','RUPTURE'],
- ['gunner','총 좀비','Gunner','PATROL']
+ ['gunner','총 좀비','Gunner','PATROL'],
+ ...Object.entries(strains).map(([id,[ko,en,tag]])=>[id,ko,en,tag])
 ];
-const clipNames={Alert:'경계 자세',Idle:'대기',Walk_Shamble:'걷기',Run:'달리기',Attack_Lunge:'달려들기',Stagger:'피격',Roar:'포효',Collapse:'쓰러지기',idle:'대기',walk:'걷기',climb:'등반',offer:'구급상자 건네기'};
-$('castBtn').textContent=cvText('캐릭터 보기','Characters');
+const clipNames={Crawl:'기어가기',Cling:'벽 타기 자세',Feign:'죽은 척하기',Alert:'경계 자세',Idle:'대기',Walk_Shamble:'걷기',Run:'달리기',Attack_Lunge:'달려들기',Stagger:'피격',Roar:'포효',Collapse:'쓰러지기',idle:'대기',walk:'걷기',climb:'등반',offer:'구급상자 건네기'};
+$('castBtn').textContent=cvText('3D 도감','3D Gallery');
 if(EN){
   for(const [id,txt] of Object.entries({castBack:'Back　✕',castRig:'Skeleton',castZoom:'Zoom',castReset:'Reset view',castHint:'Drag to orbit · Scroll to zoom'})) $(id).textContent=txt;
   actionsUI.setAttribute('aria-label','Motion');$('castScrub').setAttribute('aria-label','Time');room.setAttribute('aria-label','Characters');
@@ -9190,8 +9685,12 @@ function makeStudio(){
   dust.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
   preview.dust=new THREE.Points(dust,new THREE.PointsMaterial({size:.005,color:0xbee3ff,transparent:true,opacity:.46,depthWrite:false}));
   world.add(preview.dust);
+  $('variantTab').textContent=cvText('변종 8','Variants 8');
+  $('baseTab').textContent=cvText('기존 6','Original 6');
+  $('variantTab').onclick=()=>selectCast(6);
+  $('baseTab').onclick=()=>selectCast(0);
   roster.forEach(([id,ko,en],i)=>{
-    const btn=document.createElement('button');btn.innerHTML='<span>0'+(i+1)+'</span>'+cvText(ko,en);
+    const btn=document.createElement('button');btn.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+cvText(ko,en);
     btn.disabled=!(cast[id]||i===0);btn.onclick=()=>selectCast(i);$('castList').appendChild(btn);
   });
 }
@@ -9201,7 +9700,7 @@ function openCast(){
   preview.open=true;
   room.hidden=false;document.body.classList.add('inspect');show(null);
   preview.encoding=renderer.outputEncoding;renderer.outputEncoding=THREE.sRGBEncoding;
-  selectCast(preview.selected);$('castBack').focus({preventScroll:true});
+  selectCast(preview.lastIndex??(cast.crawler?6:0));$('castBack').focus({preventScroll:true});
 }
 function freeCast(){
   if(!preview.char)return;
@@ -9218,11 +9717,18 @@ function closeCast(){
   renderer.outputEncoding=preview.encoding;show('menu');$('castBtn').focus({preventScroll:true});
 }
 function selectCast(i){
-  freeCast();preview.selected=i;
+  freeCast();preview.lastIndex=preview.selected=i;
+  const isVariant=!!strains[roster[i][0]];
+  $('variantTab').setAttribute('aria-pressed',isVariant);
+  $('baseTab').setAttribute('aria-pressed',!isVariant);
+  Array.from($('castList').children).forEach((button,k)=>{
+    button.hidden=!!strains[roster[k][0]]!==isVariant;
+  });
+  $('castList').children[i].scrollIntoView({block:'nearest'});
   const [id,ko,en,tag]=roster[i], rig=preview.rigData=cast[id]||Z.rig;
   const m=preview.char=cloneSkinned(rig.scene);preview.world.add(m);
   preview.glow=[];
-  if(id==='bomber')m.traverse(o=>{
+  if(id==='bomber'||strains[id])m.traverse(o=>{
     if(o.isMesh && (o.material.name==='Fissures' || o.material.name==='Core')){
       o.material=o.material.clone();preview.glow.push(o.material);
     }
@@ -9241,11 +9747,12 @@ function selectCast(i){
   const clips=Object.keys(rig.clips);
   $('castMeta').textContent=bones.length+cvText(' 본  /  ',' BONES  /  ')+clips.length+cvText(' 동작',' CLIPS');
   $('castName').textContent=cvText(ko,en);
-  $('castType').textContent='0'+(i+1)+'　/　'+tag;
+  $('castType').textContent=String(i+1).padStart(2,'0')+'　/　'+tag;
   Array.from($('castList').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
   actionsUI.replaceChildren();
   for(const c of clips)actionsUI.add(new Option(EN?c.replace('_',' '):clipNames[c],c));
-  resetCast();playClip(clips[0]);
+  resetCast();
+  playClip(id==='mimic'?'Idle':clips[0]);
 }
 function playClip(name){
   actionsUI.value=name;
@@ -9281,8 +9788,9 @@ function drawCast(dt){
   const close=Math.min(1,(p.zoom-1)/1.64);
   const fall=actionsUI.value==='Collapse',climb=actionsUI.value==='climb';
   const radius=(aspect<1?(innerHeight<720?6.92:6.35):climb?5.8:p.selected===1?5.37:5.13)/p.zoom;
-  const y=fall?(.89-.52*ratio):(climb?1.07:.877)+close*.63-(aspect<1?.07:0);
-  const yaw=p.yaw,phi=p.pitch;
+  const prone=['Crawl','Cling','Feign'].includes(actionsUI.value);
+  const y=prone ? .356 : fall?(.89-.52*ratio):(climb?1.07:.934)+close*.63-(aspect<1?.07:0);
+  const yaw=p.yaw,phi=p.pitch+(prone ? .29:0);
   view.position.set(Math.sin(yaw)*radius*Math.cos(phi),y+radius*Math.sin(phi),Math.cos(yaw)*radius*Math.cos(phi));
   view.lookAt(0,y,0);
   p.lines.visible=p.joints.visible=p.rig;
@@ -9419,7 +9927,11 @@ function chargeSpeed(e,dt,d,dx,dz){
 }
 function prepareVariant(e){
   if (!e.def.limit) return;
-  if(e.model && e.type==='screamer'){
+  if(e.core){
+    e.core.emissiveIntensity=.48;
+    if(e.type==='mimic')for(const mat of e.xm)mat.visible=false;
+  }
+  if(!e.core && e.model && e.type==='screamer'){
     const throat=new THREE.MeshStandardMaterial({color:0x84212a,emissive:0xff391a,emissiveIntensity:.38});
     e.xm.push(throat);
     e.throat=new THREE.Mesh(SPH,throat);
@@ -9427,7 +9939,10 @@ function prepareVariant(e){
     e.throat.scale.set(.115,.135,.10);
     e.g.getObjectByName('neck_01').add(e.throat);
   }
-  if(['berserker','symbiote','charger'].includes(e.type))addGrowths(e);
+  if(['berserker','symbiote','charger'].includes(e.type)){
+    if(e.core)e.growth=e.core;
+    else addGrowths(e);
+  }
   e.specialTime = 0;
   e.sleeping = e.type === 'mimic';
   e.climbing = e.type === 'reaper';
@@ -9471,6 +9986,7 @@ function crawlPose(e){
   }
 }
 function wakeVariant(e){
+  if(e.sleeping && e.core)for(const mat of e.xm)mat.visible=true;
   e.sleeping=false;
   e.climbing=false;
   e.g.rotation.z=0;
@@ -9549,6 +10065,7 @@ function variantSpeed(e,dt,d,dx,dz){
   }
   if(e.type==='charger')return chargeSpeed(e,dt,d,dx,dz);
   if(e.type==='screamer'){
+    if(e.core)e.core.emissiveIntensity=e.cry>0 ? 1.3+.7*Math.sin(22*e.cry) : .46;
     if(e.throat){
       const pulse=e.cry>0 ? 1+.35*Math.sin(3*e.cry) : 1;
       e.throat.scale.set(.115*pulse,.135*pulse,.10*pulse);
